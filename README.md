@@ -10,7 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb.svg)](#-license)
 [![Zero Backend](https://img.shields.io/badge/Backend-None-10b981)](#-privacy--architecture)
 [![Client-Side PDF](https://img.shields.io/badge/PDF_Engine-pdf--lib_%2B_pdf.js-e11d48)](#-pdf-suite)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-3b82f6.svg)](#-contributing)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-3b82f6.svg)](https://github.com/anfaalresearch/FileForge/pulls)
 
 </div>
 
@@ -26,15 +26,16 @@
 - [Project Structure](#-project-structure)
 - [Getting Started](#-getting-started)
 - [Browser Support](#-browser-support)
+- [Browser tests](#browser-tests)
 - [License](#-license)
 
 ---
 
 ## 🔍 Overview
 
-**FileForge** is an open-source, 100% in-browser utility studio designed for speed, craft, and total privacy. It replaces slow, ad-ridden cloud conversion sites with high-performance Web APIs. 
+**FileForge** runs twelve image and PDF tools in your browser. Drop files on the home page to see compatible actions, or open the Studio to browse tools by name or category. Drag the slider in the featured compressor to compare two different encodings of the same photo.
 
-Every operation — from resizing an image to exact arbitrary dimensions (e.g. `215 × 100`), converting between PNG/JPG/WEBP/ICO/SVG formats, to merging, compressing, annotating, and splitting PDFs — executes locally in browser memory. **Nothing is ever sent over the network.**
+The interface defaults to dark mode. The theme button switches between dark and light and remembers your choice when local storage is available.
 
 ---
 
@@ -42,13 +43,13 @@ Every operation — from resizing an image to exact arbitrary dimensions (e.g. `
 
 | Tool | Core Features & Capabilities | Supported Formats |
 |---|---|---|
-| **Image Converter** | Convert any format to any format with batch support, quality control, and background alpha fill. | PNG · JPG · JPEG · WEBP · GIF · BMP · ICO · SVG |
+| **Image Converter** | Convert browser-readable images individually or in batches. Save as PNG, JPEG, WebP where supported, 24-bit BMP, 32 × 32 ICO, or SVG with an embedded image. Animated inputs generally export a single frame. | Inputs include PNG · JPG · WebP · GIF · BMP · ICO · SVG |
 | **Image Resizer** | Set custom changeable pixel dimensions (e.g. `215 × 100`), lock/unlock aspect ratio, scale by percentage (10%–300%), and standard/social presets. | All browser-supported images |
-| **Image Compressor** | Lossy/lossless visual compression with real-time before/after comparison, format re-encoding, and byte savings. | PNG · JPG · WEBP |
-| **Image Size Reducer** | Specify an exact target file size in KB or MB (e.g. 50 KB, 100 KB, 200 KB) with automated binary search quality optimization. | PNG · JPG · WEBP |
+| **Image Compressor** | Adjust JPEG or WebP quality or use lossless PNG. Compare the resulting image and file size with the original. | PNG · JPG · WEBP |
+| **Image Size Reducer** | Set a size limit in KB or MB. The reducer searches quality settings and scales the image down as needed. | PNG · JPG · WEBP |
 | **Image Cropper** | Interactive canvas cropping with presets (1:1, 16:9, 4:3, 9:16, 215:100), 90° rotation, and zoom. | All browser-supported images |
 | **Image to PDF** | Compile multiple images into a single PDF with custom page orientation (portrait/landscape/auto), paper sizes (A4/Letter/Fit), and margins. | Images → PDF |
-| **Metadata & EXIF Cleaner** | Inspect deep image metadata, dimensions, and aspect ratio. 1-click strip of GPS coordinates, camera serials, and EXIF tags. | All image types |
+| **Metadata & EXIF Cleaner** | Check dimensions, size, type and modification date. Re-encode a decoded image as PNG or JPEG to discard the original metadata. | All image types |
 
 ---
 
@@ -56,8 +57,8 @@ Every operation — from resizing an image to exact arbitrary dimensions (e.g. `
 
 | Tool | Core Features & Capabilities | Engine |
 |---|---|---|
-| **PDF Merger** | Combine multiple PDF documents into a single document with drag-and-drop file reordering, individual page counts, and instant merge. | `pdf-lib` |
-| **PDF Compressor & Reducer** | Downsample and recompress PDF pages client-side using custom DPI profiles (100 DPI extreme, 150 DPI balanced, 200 DPI high-res) for quick uploads. | `pdf.js` + `pdf-lib` |
+| **PDF Merger** | Combine multiple PDF documents into a single document with move-up and move-down controls and individual page counts. | `pdf-lib` |
+| **PDF Compressor & Reducer** | Preserve text and graphics or rasterize selected scans at 72, 100 or 150 DPI. Unselected pages remain in order. Rasterization flattens text, forms and links on the processed pages. Keep the original PDF for interactive features and signatures. | `pdf.js` + `pdf-lib` |
 | **PDF Editor & Annotator** | Stamp diagonal/horizontal watermarks, insert page numbering ("Page X of Y"), add custom text annotations, and draw/place electronic signatures. | `pdf-lib` + Canvas |
 | **PDF Splitter & Extractor** | Interactive page thumbnail grid: extract selected pages to a new PDF, delete unwanted pages, or split all pages into separate PDFs in a ZIP archive. | `pdf.js` + `pdf-lib` + `JSZip` |
 | **PDF to Images** | Convert every page of a PDF document into high-resolution PNG or JPEG images (150/200/300 DPI retina) with single or bulk ZIP downloads. | `pdf.js` + `JSZip` |
@@ -66,12 +67,9 @@ Every operation — from resizing an image to exact arbitrary dimensions (e.g. `
 
 ## 🔒 Privacy & Architecture
 
-FileForge was designed with zero-trust privacy constraints:
+FileForge processes file contents on the device. There is no upload endpoint, account requirement or analytics script. The application loads code from the CDNs listed below on demand, so PDF and ZIP operations may need a network connection.
 
-- ✅ **Zero Server Uploads**: Files are read into client memory via the HTML5 `FileReader` API and manipulated in local buffers (`HTML5 Canvas`, `pdf-lib`, `pdf.js`).
-- ✅ **Zero Telemetry / Trackers**: No Google Analytics, Meta Pixels, cookies, or remote logging.
-- ✅ **Memory Leak Prevention**: All generated Object URLs (`URL.createObjectURL`) are revoked immediately after user download.
-- ✅ **Offline Compatible**: Works entirely client-side once loaded.
+Selecting files on the home page uses a one-time IndexedDB transfer. The Studio consumes and deletes the record on arrival. If navigation is interrupted, the transfer expires after two minutes and is removed on the next Studio visit or transfer. Opening files directly in a tool skips this step.
 
 ---
 
@@ -79,11 +77,10 @@ FileForge was designed with zero-trust privacy constraints:
 
 | Component | Technology |
 |---|---|
-| Interface | Semantic HTML5, CSS3 Custom Properties (Dark/Light modes), Inter & JetBrains Mono typography |
+| Interface | Semantic HTML5, CSS3 Custom Properties (Dark/Light modes), self-hosted Inter and system monospace fonts |
 | Scripting | Vanilla JavaScript ES2020+ (Modular IIFE patterns, Web Workers, Canvas API) |
-| PDF Manipulation | [pdf-lib 1.17.1](https://pdf-lib.js.org/) via cdnjs |
-| PDF Page Rendering | [pdf.js 3.11.174](https://mozilla.github.io/pdf.js/) via cdnjs |
-| PDF Generation | [jsPDF 2.5.1](https://github.com/parallax/jsPDF) via cdnjs |
+| PDF Generation & Manipulation | [pdf-lib 1.17.1](https://pdf-lib.js.org/) via cdnjs |
+| PDF Page Rendering | [pdf.js 4.10.38](https://mozilla.github.io/pdf.js/) via jsDelivr |
 | Archive Packaging | [JSZip 3.10.1](https://stuk.github.io/jszip/) via cdnjs |
 | Routing | URL `?tool=` query parameter with `history.pushState` |
 
@@ -95,15 +92,22 @@ FileForge was designed with zero-trust privacy constraints:
 FileForge/
 ├── index.html              # Clean product landing page & universal dropzone
 ├── tools.html              # Unified Studio workspace with sidebar navigation
+├── assets/                 # Brand mark, Inter and compression samples
+├── tests/studio.mjs        # Browser integration checks
 ├── README.md
 │
 ├── css/
-│   ├── style.css           # Clean utility design system tokens & components
+│   ├── style.css           # Shared styles and buttons
+│   ├── home.css            # Landing page and comparison slider
+│   ├── studio.css          # Studio controls and tool panels
 │   └── responsive.css      # Responsive breakpoints (desktop, tablet, mobile)
 │
 └── js/
-    ├── utils.js            # Shared helpers (file size, dropzones, zip, toasts)
-    ├── app.js              # Theme manager, SPA router, category filters
+    ├── utils.js            # Shared helpers, encoders and file transfer
+    ├── home.js             # File chooser, comparison and categories
+    ├── theme.js            # Shared theme preference
+    ├── studio.js           # On-demand libraries and drop zones
+    ├── app.js              # Studio navigation, search and filters
     │
     ├── image-converter.js  # Format conversion (PNG, JPG, WEBP, ICO, SVG, BMP)
     ├── image-resizer.js    # Custom dimensions (215x100), aspect lock, presets
@@ -124,33 +128,34 @@ FileForge/
 
 ## 🚀 Getting Started
 
-FileForge requires **no build step, no npm, and no local server installation**.
-
-### Option 1 — Open directly in browser
+The static site has no build step. Start a local server from the repository root for a consistent origin across pages.
 
 ```bash
 git clone https://github.com/anfaalresearch/FileForge.git
 cd FileForge
-open index.html # On macOS (or double-click index.html)
+python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-### Option 2 — Serve with any local HTTP server
-
-```bash
-python3 -m http.server 8080
-# Open http://localhost:8080
-```
-
----
+Open [FileForge locally](http://127.0.0.1:8080/). The application also supports direct links such as [PDF Merger](http://127.0.0.1:8080/tools.html?tool=pdfmerge).
 
 ## 🌐 Browser Support
 
-| Browser | Minimum Version | Status |
-|---|---|---|
-| Chrome / Chromium / Edge | 90+ | ✅ Full Support |
-| Firefox | 90+ | ✅ Full Support |
-| Safari (macOS / iOS) | 15+ | ✅ Full Support |
-| Chrome Android | Current | ✅ Full Support |
+Use a current browser with Canvas, IndexedDB, native dialogs, JavaScript modules and Web Workers. Available image formats depend on the browser. Large images and high-resolution PDF pages are limited by available device memory.
+
+## Browser tests
+
+The optional integration suite uses Node.js, Playwright and local fixtures. With the server running, run these commands in a second terminal from the repository root. The default target is installed Google Chrome.
+
+```bash
+npm install --no-save --no-package-lock playwright pdf-lib jszip
+node tests/studio.mjs
+```
+
+Set the `SITE` environment variable to use another origin, including a trailing slash. To run WebKit, install it with `npx playwright install webkit` and run `BROWSER=webkit node tests/studio.mjs`. PDF and ZIP checks require access to the CDNs above.
+
+The suite covers page navigation, filtering, local file transfer, downloads across all twelve tools, and PDF page order after selective compression.
+
+See [third-party credits](THIRD_PARTY.md) for the 21st.dev component adaptations and font license.
 
 ---
 

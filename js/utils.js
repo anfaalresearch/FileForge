@@ -34,6 +34,7 @@ FF.mimeToExt = function (mime) {
         'image/jpeg': 'jpg',
         'image/jpg': 'jpg',
         'image/webp': 'webp',
+        'image/avif': 'avif',
         'image/gif': 'gif',
         'image/bmp': 'bmp',
         'image/x-icon': 'ico',
@@ -52,6 +53,7 @@ FF.extToMime = function (ext) {
         'jpg': 'image/jpeg',
         'jpeg': 'image/jpeg',
         'webp': 'image/webp',
+        'avif': 'image/avif',
         'gif': 'image/gif',
         'bmp': 'image/bmp',
         'ico': 'image/x-icon',
@@ -68,6 +70,7 @@ FF.mimeToFriendly = function (mime) {
         'image/jpeg': 'JPEG',
         'image/jpg': 'JPEG',
         'image/webp': 'WEBP',
+        'image/avif': 'AVIF',
         'image/gif': 'GIF',
         'image/bmp': 'BMP',
         'image/x-icon': 'ICO',
@@ -96,7 +99,9 @@ FF.toast = function (message, type = 'info') {
 
     const toast = document.createElement('div');
     toast.className = 'toast ' + type;
-    toast.innerHTML = '<span class="toast-icon">' + (icons[type] || icons.info) + '</span><span class="toast-msg">' + message + '</span>';
+    toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    toast.innerHTML = '<span class="toast-icon">' + (icons[type] || icons.info) + '</span><span class="toast-msg"></span>';
+    toast.querySelector('.toast-msg').textContent = message;
     container.appendChild(toast);
 
     setTimeout(() => {
@@ -107,61 +112,10 @@ FF.toast = function (message, type = 'info') {
     }, 3800);
 };
 
-// ---- Drag & Drop Zone Wiring ----
-FF.setupDropZone = function (dropZone, fileInput, onFile) {
-    if (!dropZone || !fileInput) return;
-
-    dropZone.setAttribute('tabindex', '0');
-    dropZone.setAttribute('role', 'button');
-
-    dropZone.addEventListener('click', (e) => {
-        if (e.target === fileInput || e.target.closest('button') || e.target.closest('input')) return;
-        fileInput.click();
-    });
-
-    dropZone.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            fileInput.click();
-        }
-    });
-
-    fileInput.addEventListener('change', (e) => {
-        const files = e.target.files;
-        if (files && files.length > 0) {
-            if (fileInput.hasAttribute('multiple')) {
-                onFile(Array.from(files));
-            } else {
-                onFile(files[0]);
-            }
-        }
-    });
-
-    dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dropZone.classList.add('drag-over');
-    });
-
-    dropZone.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dropZone.classList.remove('drag-over');
-    });
-
-    dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dropZone.classList.remove('drag-over');
-        const files = e.dataTransfer.files;
-        if (files && files.length > 0) {
-            if (fileInput.hasAttribute('multiple')) {
-                onFile(Array.from(files));
-            } else {
-                onFile(files[0]);
-            }
-        }
-    });
+FF.fileKind = file => {
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'pdf';
+    if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|ico|svg|avif)$/i.test(file.name)) return 'image';
+    return null;
 };
 
 // ---- Load Image from File or Blob ----
@@ -199,94 +153,73 @@ FF.downloadBlob = function (blob, filename) {
 
 // ---- Download Multiple Files as ZIP ----
 FF.downloadZip = async function (files, zipFilename = 'fileforge_archive.zip') {
-    if (!window.JSZip) {
-        throw new Error('ZIP library not loaded. Please ensure you are connected to the internet.');
-    }
+    await FF.loadLibrary('JSZip');
     const zip = new window.JSZip();
     for (const item of files) {
-        zip.file(item.name, item.blob || item.data);
+        const base = item.name.replace(/\.[^/.]+$/, '');
+        const suffix = item.name.slice(base.length);
+        let name = item.name;
+        for (let n = 2; zip.file(name); n++) name = base + ' (' + n + ')' + suffix;
+        zip.file(name, item.blob || item.data);
     }
     const content = await zip.generateAsync({ type: 'blob' });
     FF.downloadBlob(content, zipFilename);
 };
 
-// ---- Generate Standard ICO (16x16, 32x32, 48x48) from Canvas ----
-FF.createIcoBlob = function (sourceCanvas) {
-    // Basic ICO file format packaging 32x32 PNG icon frame
-    const iconCanvas = document.createElement('canvas');
-    iconCanvas.width = 32;
-    iconCanvas.height = 32;
-    const ctx = iconCanvas.getContext('2d');
-    ctx.imageSmoothingEnabled = true;
+FF.encode = (canvas, type, quality) => new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+        if (!blob || blob.type !== type) {
+            reject(new Error('This browser could not encode ' + FF.mimeToFriendly(type) + '. Try another format or a smaller image.'));
+        } else resolve(blob);
+    }, type, quality);
+});
+
+// A PNG frame in a standard ICO directory.
+FF.createIcoBlob = async function (source) {
+    const icon = document.createElement('canvas');
+    icon.width = icon.height = 32;
+    const ctx = icon.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(sourceCanvas, 0, 0, 32, 32);
-
-    return new Promise((resolve) => {
-        iconCanvas.toBlob((pngBlob) => {
-            if (!pngBlob) {
-                // Fallback to source blob
-                sourceCanvas.toBlob(resolve, 'image/png');
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = function () {
-                const pngBytes = new Uint8Array(reader.result);
-                const pngSize = pngBytes.length;
-                const icoHeaderSize = 6;
-                const icoDirEntrySize = 16;
-                const totalSize = icoHeaderSize + icoDirEntrySize + pngSize;
-
-                const ico = new Uint8Array(totalSize);
-                const view = new DataView(ico.buffer);
-
-                // ICONDIR: idReserved (0), idType (1 for ICO), idCount (1 image)
-                view.setUint16(0, 0, true);
-                view.setUint16(2, 1, true);
-                view.setUint16(4, 1, true);
-
-                // ICONDIRENTRY
-                ico[6] = 32; // width
-                ico[7] = 32; // height
-                ico[8] = 0;  // colors
-                ico[9] = 0;  // reserved
-                view.setUint16(10, 1, true); // color planes
-                view.setUint16(12, 32, true); // bits per pixel
-                view.setUint32(14, pngSize, true); // bytes in resource
-                view.setUint32(18, icoHeaderSize + icoDirEntrySize, true); // image offset
-
-                ico.set(pngBytes, icoHeaderSize + icoDirEntrySize);
-                resolve(new Blob([ico], { type: 'image/x-icon' }));
-            };
-            reader.readAsArrayBuffer(pngBlob);
-        }, 'image/png');
-    });
+    ctx.drawImage(source, 0, 0, 32, 32);
+    const png = await FF.encode(icon, 'image/png');
+    const header = new DataView(new ArrayBuffer(22));
+    header.setUint16(2, 1, true);
+    header.setUint16(4, 1, true);
+    header.setUint8(6, 32);
+    header.setUint8(7, 32);
+    header.setUint16(10, 1, true);
+    header.setUint16(12, 32, true);
+    header.setUint32(14, png.size, true);
+    header.setUint32(18, 22, true);
+    return new Blob([header, png], { type: 'image/x-icon' });
 };
 
-// ---- Render PDF page to canvas via pdfjsLib ----
-FF.renderPdfPageToCanvas = async function (pdfDocument, pageNumber, scale = 1.5) {
-    if (!window.pdfjsLib) {
-        throw new Error('PDF viewer library not loaded.');
+// Canvas does not implement BMP encoding. Write bottom-up, padded BGR rows.
+FF.createBmpBlob = function (canvas) {
+    const { width, height } = canvas;
+    const stride = Math.ceil(width * 3 / 4) * 4;
+    const bytes = new Uint8Array(54 + stride * height);
+    const header = new DataView(bytes.buffer);
+    header.setUint16(0, 0x4d42, true);
+    header.setUint32(2, bytes.length, true);
+    header.setUint32(10, 54, true);
+    header.setUint32(14, 40, true);
+    header.setUint32(18, width, true);
+    header.setUint32(22, height, true);
+    header.setUint16(26, 1, true);
+    header.setUint16(28, 24, true);
+    header.setUint32(34, stride * height, true);
+    const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+    let src = 0;
+    for (let y = height - 1; y >= 0; y--) {
+        let dst = 54 + y * stride;
+        for (let x = 0; x < width; x++, src += 4) {
+            bytes[dst++] = pixels[src + 2];
+            bytes[dst++] = pixels[src + 1];
+            bytes[dst++] = pixels[src];
+        }
     }
-    const page = await pdfDocument.getPage(pageNumber);
-    const viewport = page.getViewport({ scale });
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-
-    const renderContext = {
-        canvasContext: ctx,
-        viewport: viewport
-    };
-    await page.render(renderContext).promise;
-    return { canvas, width: viewport.width, height: viewport.height };
-};
-
-// ---- Configure PDF.js Worker if available ----
-FF.initPdfJs = function () {
-    if (window.pdfjsLib && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
+    return new Blob([bytes], { type: 'image/bmp' });
 };
 
 // ---- Show / Hide DOM Helpers ----
@@ -298,85 +231,66 @@ FF.hide = function (el) {
     if (el) el.classList.add('hidden');
 };
 
-// ---- Read ArrayBuffer from File ----
-FF.readFileAsArrayBuffer = function (file) {
+
+FF.readFileAsArrayBuffer = file => file.arrayBuffer();
+
+// A unique key in the URL fragment scopes each transfer to its own navigation.
+// Consume it atomically and discard abandoned or legacy transfers on the next visit.
+function transferFiles(id, toolId, files) {
     return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Failed to read file buffer'));
-        reader.readAsArrayBuffer(file);
-    });
-};
-
-// ---- Cross-Page File Transfer via IndexedDB ----
-FF._toolHandlers = {};
-
-FF.registerToolHandler = function (toolId, handlerFn) {
-    FF._toolHandlers[toolId] = handlerFn;
-    // Check if there is an in-memory pending file waiting for this tool
-    if (FF._currentPendingFile && FF._currentPendingFile.toolId === toolId) {
-        const file = FF._currentPendingFile.file;
-        FF._currentPendingFile = null;
-        setTimeout(() => handlerFn(file), 50);
-    }
-};
-
-FF.storePendingFile = function (file, toolId) {
-    return new Promise((resolve, reject) => {
-        if (!window.indexedDB) {
-            resolve();
-            return;
-        }
         const req = indexedDB.open('FileForgeDB', 1);
-        req.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains('transfer')) {
-                db.createObjectStore('transfer', { keyPath: 'id' });
-            }
-        };
-        req.onsuccess = (e) => {
-            const db = e.target.result;
-            const tx = db.transaction('transfer', 'readwrite');
-            const store = tx.objectStore('transfer');
-            store.put({ id: 'pending', file: file, toolId: toolId, ts: Date.now() });
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-        };
+        req.onupgradeneeded = () => req.result.createObjectStore('transfer', { keyPath: 'id' });
         req.onerror = () => reject(req.error);
-    });
-};
-
-FF.getAndClearPendingFile = function () {
-    return new Promise((resolve) => {
-        if (!window.indexedDB) {
-            resolve(null);
-            return;
-        }
-        const req = indexedDB.open('FileForgeDB', 1);
-        req.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains('transfer')) {
-                db.createObjectStore('transfer', { keyPath: 'id' });
-            }
-        };
-        req.onsuccess = (e) => {
-            const db = e.target.result;
+        req.onsuccess = () => {
+            const db = req.result;
             const tx = db.transaction('transfer', 'readwrite');
             const store = tx.objectStore('transfer');
-            const getReq = store.get('pending');
-            getReq.onsuccess = () => {
-                const data = getReq.result;
-                if (data && data.file && (Date.now() - data.ts < 120000)) {
-                    store.delete('pending');
-                    resolve(data);
-                } else {
-                    resolve(null);
+            const cutoff = Date.now() - 120000;
+            let result = null;
+            const scan = store.openCursor();
+            scan.onsuccess = () => {
+                const cursor = scan.result;
+                if (!cursor) {
+                    if (files) store.add({ id, toolId, files, ts: Date.now() });
+                    return;
                 }
+                const record = cursor.value;
+                if (record.ts < cutoff || record.id === 'pending') {
+                    cursor.delete();
+                } else if (!files && record.id === id && record.toolId === toolId) {
+                    result = record.files;
+                    cursor.delete();
+                }
+                cursor.continue();
             };
-            getReq.onerror = () => resolve(null);
+            tx.oncomplete = () => resolve(result);
+            tx.onabort = () => reject(tx.error);
+            db.close();
         };
-        req.onerror = () => resolve(null);
     });
+}
+
+FF.storePendingFiles = async (files, toolId) => {
+    const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
+    try {
+        await transferFiles(id, toolId, files);
+    } catch (error) {
+        // Private WebKit sessions can store ArrayBuffers but reject File objects.
+        if (!['UnknownError', 'DataCloneError'].includes(error?.name)) throw error;
+        const records = [];
+        for (const file of files) {
+            const { name, type, lastModified } = file;
+            records.push({ name, type, lastModified, bytes: await file.arrayBuffer() });
+        }
+        await transferFiles(id, toolId, records);
+    }
+    return id;
+};
+
+FF.takePendingFiles = async (id, toolId) => {
+    const records = await transferFiles(id, toolId);
+    return records?.map(item => item instanceof File ? item :
+        new File([item.bytes], item.name, { type: item.type, lastModified: item.lastModified }));
 };
 
 window.FF = FF;

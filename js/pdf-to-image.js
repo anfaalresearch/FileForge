@@ -35,7 +35,6 @@
     let renderedImages = []; // { name, blob, url }
 
     FF.setupDropZone(upload, fileInput, handleFile);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('pdftoimg', handleFile);
 
     if (removeBtn) removeBtn.addEventListener('click', resetTool);
     if (resetBtn) resetBtn.addEventListener('click', resetTool);
@@ -60,16 +59,10 @@
             return;
         }
 
-        FF.initPdfJs();
-        if (!window.pdfjsLib) {
-            FF.toast('PDF engine loading. Please try again in a few moments.', 'warning');
-            return;
-        }
-
         try {
             currentFile = file;
             const buffer = await FF.readFileAsArrayBuffer(file);
-            pdfJsDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
+            pdfJsDoc = await FF.openPdf(buffer);
 
             fileName.textContent = file.name;
             fileSize.textContent = `${FF.formatFileSize(file.size)} · ${pdfJsDoc.numPages} pages`;
@@ -93,7 +86,7 @@
 
         const mime = formatSelect ? formatSelect.value : 'image/png';
         const ext = FF.mimeToExt(mime);
-        const scale = parseFloat(scaleSelect ? scaleSelect.value : '1.5');
+        const scale = Number(scaleSelect.value) / 72;
         const total = pdfJsDoc.numPages;
 
         FF.hide(controls);
@@ -118,7 +111,9 @@
 
                 await page.render({ canvasContext: ctx, viewport }).promise;
 
-                const blob = await new Promise(r => canvas.toBlob(r, mime, 0.92));
+                const blob = await FF.encode(canvas, mime, 0.92);
+                canvas.width = 0;
+                page.cleanup();
                 const name = `page_${pageNum}.${ext}`;
                 const url = URL.createObjectURL(blob);
                 renderedImages.push({ name, blob, url });
@@ -131,6 +126,8 @@
         } catch (err) {
             FF.hide(processing);
             FF.show(controls);
+            renderedImages.forEach(item => URL.revokeObjectURL(item.url));
+            renderedImages = [];
             FF.toast(err.message || 'Failed to convert PDF pages.', 'error');
         }
     }
@@ -171,6 +168,7 @@
             if (item.url) URL.revokeObjectURL(item.url);
         });
         currentFile = null;
+        pdfJsDoc?.destroy();
         pdfJsDoc = null;
         renderedImages = [];
         fileInput.value = '';

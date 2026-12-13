@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FileForge — Studio Workspace</title>
     <meta name="description" content="Local, high-performance Image and PDF tools inside your browser. No server uploads.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="icon" href="assets/mark.svg">
+    <link rel="preload" as="font" type="font/woff2" href="assets/inter.woff2" crossorigin>
+    <script src="js/theme.js"></script>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/studio.css">
     <link rel="stylesheet" href="css/responsive.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><path d='M30 70 L50 30 L70 70 Z' fill='white'/></svg>">
 </head>
 
 <body>
@@ -19,22 +19,19 @@
     <nav class="navbar" id="navbar">
         <div class="nav-container">
             <div style="display: flex; align-items: center; gap: 12px;">
-                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle menu">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
                 </button>
-                <a href="index.html" class="nav-brand">
-                    <span class="brand-icon">F</span>
-                    <span>FileForge</span>
-                </a>
+                <a class="nav-brand" href="index.html"><img src="assets/mark.svg" width="33" height="33" alt="">FileForge</a>
             </div>
 
             <!-- Studio Switcher -->
             <div class="nav-tabs">
-                <a href="tools.html?tool=converter" class="nav-tab-item active">
+                <a href="tools.html?tool=converter" class="nav-tab-item active" data-category="image">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                     <span>Image Studio</span>
                 </a>
-                <a href="tools.html?tool=pdfmerge" class="nav-tab-item">
+                <a href="tools.html?tool=pdfmerge" class="nav-tab-item" data-category="pdf">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     <span>PDF Studio</span>
                 </a>
@@ -43,7 +40,7 @@
             <div class="nav-actions">
                 <div class="privacy-badge">
                     <span class="privacy-dot"></span>
-                    <span>In-Browser Sandbox</span>
+                    <span>Files stay on your device</span>
                 </div>
                 <a href="index.html" class="btn btn-ghost btn-sm">Home</a>
                 <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
@@ -62,70 +59,72 @@
         <!-- Sidebar Navigation -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
+                <div class="drawer-header">Tools<button id="drawerClose" class="btn-icon" aria-label="Close menu">✕</button></div>
                 <div class="sidebar-filter-pills">
-                    <div class="cat-pill active" data-category="all">All</div>
-                    <div class="cat-pill" data-category="image">Image</div>
-                    <div class="cat-pill" data-category="pdf">PDF</div>
+                    <button class="cat-pill active" data-category="all">All</button>
+                    <button class="cat-pill" data-category="image">Image</button>
+                    <button class="cat-pill" data-category="pdf">PDF</button>
                 </div>
                 <div style="margin-top: 10px;">
-                    <input type="text" class="input-text" id="toolSearch" placeholder="Filter tools..." style="font-size: 0.82rem; padding: 6px 10px;">
+                    <input type="search" class="input-text" id="toolSearch" aria-label="Search tools" placeholder="Search tools…">
                 </div>
             </div>
 
             <div class="sidebar-scroll">
+                <p id="noTools" role="status" hidden>No matching tools</p>
                 <!-- Image Section -->
                 <div class="sidebar-section" data-sec-cat="image">
                     <div class="sidebar-section-title">Image Suite</div>
-                    <a href="#" class="sidebar-link active" data-tool="converter" data-cat="image">
+                    <a href="tools.html?tool=converter" class="sidebar-link active" data-tool="converter" data-cat="image">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                         <span>Image Converter</span>
                     </a>
-                    <a href="#" class="sidebar-link" data-tool="resizer" data-cat="image">
+                    <a href="tools.html?tool=resizer" class="sidebar-link" data-tool="resizer" data-cat="image">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                         <span>Image Resizer</span>
                     </a>
-                    <a href="#" class="sidebar-link" data-tool="compressor" data-cat="image">
+                    <a href="tools.html?tool=compressor" class="sidebar-link" data-tool="compressor" data-cat="image">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"/><polyline points="14 2 14 8 20 8"/></svg>
                         <span>Image Compressor</span>
                     </a>
-                    <a href="#" class="sidebar-link" data-tool="reducer" data-cat="image">
+                    <a href="tools.html?tool=reducer" class="sidebar-link" data-tool="reducer" data-cat="image">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                         <span>Image Size Reducer</span>
                     </a>
-                    <a href="#" class="sidebar-link" data-tool="cropper" data-cat="image">
+                    <a href="tools.html?tool=cropper" class="sidebar-link" data-tool="cropper" data-cat="image">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg>
                         <span>Image Cropper</span>
                     </a>
-                    <a href="#" class="sidebar-link" data-tool="imagepdf" data-cat="image">
+                    <a href="tools.html?tool=imagepdf" class="sidebar-link" data-tool="imagepdf" data-cat="image">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
                         <span>Image to PDF</span>
                     </a>
-                    <a href="#" class="sidebar-link" data-tool="fileinfo" data-cat="image">
+                    <a href="tools.html?tool=fileinfo" class="sidebar-link" data-tool="fileinfo" data-cat="image">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                        <span>Metadata & EXIF</span>
+                        <span>File Info &amp; EXIF</span>
                     </a>
                 </div>
 
                 <!-- PDF Section -->
                 <div class="sidebar-section" data-sec-cat="pdf" style="margin-top: 14px;">
                     <div class="sidebar-section-title">PDF Suite</div>
-                    <a href="#" class="sidebar-link" data-tool="pdfmerge" data-cat="pdf">
+                    <a href="tools.html?tool=pdfmerge" class="sidebar-link" data-tool="pdfmerge" data-cat="pdf">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
                         <span>PDF Merger</span>
                     </a>
-                    <a href="#" class="sidebar-link" data-tool="pdfcompress" data-cat="pdf">
+                    <a href="tools.html?tool=pdfcompress" class="sidebar-link" data-tool="pdfcompress" data-cat="pdf">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
                         <span>PDF Compressor</span>
                     </a>
-                    <a href="#" class="sidebar-link" data-tool="pdfedit" data-cat="pdf">
+                    <a href="tools.html?tool=pdfedit" class="sidebar-link" data-tool="pdfedit" data-cat="pdf">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                        <span>PDF Editor & Annotate</span>
+                        <span>PDF Editor</span>
                     </a>
-                    <a href="#" class="sidebar-link" data-tool="pdfsplit" data-cat="pdf">
+                    <a href="tools.html?tool=pdfsplit" class="sidebar-link" data-tool="pdfsplit" data-cat="pdf">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
                         <span>PDF Splitter</span>
                     </a>
-                    <a href="#" class="sidebar-link" data-tool="pdftoimg" data-cat="pdf">
+                    <a href="tools.html?tool=pdftoimg" class="sidebar-link" data-tool="pdftoimg" data-cat="pdf">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><circle cx="10" cy="13" r="1.5"/><polyline points="16 17 13 14 10 17"/></svg>
                         <span>PDF to Images</span>
                     </a>
@@ -137,7 +136,7 @@
         <main class="main-content" id="mainContent">
             <!-- Breadcrumb -->
             <div style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
-                <a href="index.html">Workspace</a>
+                <a href="index.html#tools">All tools</a>
                 <span>/</span>
                 <span id="breadcrumbTool" style="color: var(--text-main); font-weight: 600;">Image Converter</span>
             </div>
@@ -148,14 +147,15 @@
             <div class="tool-panel active" id="panel-converter">
                 <div class="tool-header">
                     <h1 class="tool-title">Image Converter</h1>
-                    <p class="tool-desc">Convert between PNG, JPG, JPEG, WEBP, BMP, ICO, GIF, and SVG formats directly in your browser. Single or batch mode.</p>
+                    <p class="tool-desc">Convert one image or a batch to PNG, JPEG, WebP, ICO, BMP or SVG.</p>
                 </div>
 
                 <div class="dropzone" id="converterUpload">
                     <input type="file" id="converterFileInput" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.ico,.svg" multiple class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                    <div class="dropzone-text">Click to choose or drag images here</div>
-                    <div class="dropzone-sub">Supports PNG, JPG, JPEG, WebP, GIF, BMP, ICO, and SVG (batch enabled)</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop images here</div>
+                    <div class="dropzone-sub">PNG, JPEG, WebP and more · Multiple files supported</div>
+                    <span class="btn btn-key">Choose images</span>
                 </div>
 
                 <!-- Single file card -->
@@ -187,9 +187,9 @@
                                 <option value="image/png">PNG — Lossless & Transparency</option>
                                 <option value="image/jpeg">JPG / JPEG — Standard Web</option>
                                 <option value="image/webp">WEBP — High Efficiency</option>
-                                <option value="image/x-icon">ICO — Multi-size Favicon</option>
+                                <option value="image/x-icon">ICO — 32 × 32 Favicon</option>
                                 <option value="image/bmp">BMP — Bitmap</option>
-                                <option value="image/svg+xml">SVG — Vector wrapper</option>
+                                <option value="image/svg+xml">SVG — Embedded image</option>
                             </select>
                         </div>
 
@@ -199,7 +199,7 @@
                                 <span class="slider-val-badge" id="converterQualityValue">90%</span>
                             </div>
                             <div class="range-slider-wrap">
-                                <input type="range" id="converterQuality" min="10" max="100" value="90">
+                                <input type="range" aria-label="Conversion quality" id="converterQuality" min="10" max="100" value="90">
                             </div>
                         </div>
 
@@ -214,7 +214,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="converterProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="converterProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div style="font-size: 1rem; font-weight: 600;">Converting files locally...</div>
                     <div class="text-muted text-sm">Processing entirely inside your browser memory.</div>
                 </div>
@@ -246,14 +246,15 @@
             <div class="tool-panel" id="panel-resizer">
                 <div class="tool-header">
                     <h1 class="tool-title">Image Resizer</h1>
-                    <p class="tool-desc">Resize to exact custom pixel dimensions (e.g. 215 × 100), lock or unlock aspect ratios, scale by percentage, or choose standard presets.</p>
+                    <p class="tool-desc">Set exact dimensions, lock the aspect ratio or scale by percentage.</p>
                 </div>
 
                 <div class="dropzone" id="resizerUpload">
                     <input type="file" id="resizerFileInput" accept="image/*" class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                    <div class="dropzone-text">Click to choose or drag an image here</div>
-                    <div class="dropzone-sub">Resize with arbitrary width/height or locked proportions</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop an image here</div>
+                    <div class="dropzone-sub">PNG, JPEG, WebP and more</div>
+                    <span class="btn btn-key">Choose an image</span>
                 </div>
 
                 <div class="file-card hidden" id="resizerFileCard">
@@ -323,7 +324,7 @@
                             <span class="slider-val-badge" id="resizerPercentVal">100%</span>
                         </div>
                         <div class="range-slider-wrap">
-                            <input type="range" id="resizerPercent" min="10" max="300" value="100">
+                            <input type="range" aria-label="Scale by percentage" id="resizerPercent" min="10" max="300" value="100">
                         </div>
                     </div>
 
@@ -332,7 +333,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="resizerProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="resizerProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div>Resizing image...</div>
                 </div>
 
@@ -360,14 +361,15 @@
             <div class="tool-panel" id="panel-compressor">
                 <div class="tool-header">
                     <h1 class="tool-title">Image Compressor</h1>
-                    <p class="tool-desc">Lossy and lossless visual compression with live side-by-side comparison and byte savings.</p>
+                    <p class="tool-desc">Adjust image quality and compare the result with the original.</p>
                 </div>
 
                 <div class="dropzone" id="compressorUpload">
-                    <input type="file" id="compressorFileInput" accept="image/png,image/jpeg,image/webp" class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"/><polyline points="14 2 14 8 20 8"/></svg>
-                    <div class="dropzone-text">Click to choose or drag an image here</div>
-                    <div class="dropzone-sub">Supports PNG, JPG, and WebP</div>
+                    <input type="file" id="compressorFileInput" accept="image/*" class="hidden">
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop an image here</div>
+                    <div class="dropzone-sub">PNG, JPEG, WebP and more</div>
+                    <span class="btn btn-key">Choose an image</span>
                 </div>
 
                 <div class="file-card hidden" id="compressorFileCard">
@@ -390,18 +392,18 @@
                     <div class="controls-grid">
                         <div class="form-group">
                             <div style="display: flex; justify-content: space-between;">
-                                <label class="form-label">Compression Level</label>
+                                <label class="form-label" for="compressorQuality">Image Quality</label>
                                 <span class="slider-val-badge" id="compressorQualityValue">80%</span>
                             </div>
                             <div class="range-slider-wrap">
-                                <input type="range" id="compressorQuality" min="5" max="100" value="80">
+                                <input type="range" aria-label="Compression quality" id="compressorQuality" min="5" max="100" value="80">
                             </div>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="compressorFormat">Output Codec</label>
                             <select class="select-input" id="compressorFormat">
-                                <option value="image/webp">WebP (Smallest file size)</option>
+                                <option value="image/webp">WebP (Supports transparency)</option>
                                 <option value="image/jpeg">JPEG (High compatibility)</option>
                                 <option value="image/png">PNG (Lossless)</option>
                             </select>
@@ -413,7 +415,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="compressorProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="compressorProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div>Compressing image...</div>
                 </div>
 
@@ -448,14 +450,15 @@
             <div class="tool-panel" id="panel-reducer">
                 <div class="tool-header">
                     <h1 class="tool-title">Image Size Reducer</h1>
-                    <p class="tool-desc">Reduce an image to a strict target file size (e.g. under 100 KB or 200 KB) for web upload forms and portals.</p>
+                    <p class="tool-desc">Set a size limit in KB or MB. The tool adjusts quality and dimensions to fit.</p>
                 </div>
 
                 <div class="dropzone" id="reducerUpload">
                     <input type="file" id="reducerFileInput" accept="image/*" class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                    <div class="dropzone-text">Click to choose or drag an image here</div>
-                    <div class="dropzone-sub">Smart target size optimizer with binary search quality matching</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop an image here</div>
+                    <div class="dropzone-sub">PNG, JPEG, WebP and more</div>
+                    <span class="btn btn-key">Choose an image</span>
                 </div>
 
                 <div class="file-card hidden" id="reducerFileCard">
@@ -476,8 +479,8 @@
                     <div style="max-width: 420px; margin-bottom: 18px;">
                         <label class="form-label" for="reducerTargetSize">Desired Target File Size</label>
                         <div style="display: flex; gap: 8px;">
-                            <input type="number" class="input-text mono" id="reducerTargetSize" value="150" min="5">
-                            <select class="select-input" id="reducerTargetUnit" style="width: 90px;">
+                            <input type="number" class="input-text mono" id="reducerTargetSize" value="150" min="0.01" step="any">
+                            <select class="select-input" id="reducerTargetUnit" aria-label="File size unit" style="width: 90px;">
                                 <option value="kb">KB</option>
                                 <option value="mb">MB</option>
                             </select>
@@ -491,7 +494,7 @@
                             <button type="button" class="preset-btn target-preset-btn" data-kb="100">100 KB</button>
                             <button type="button" class="preset-btn target-preset-btn" data-kb="200">200 KB</button>
                             <button type="button" class="preset-btn target-preset-btn" data-kb="500">500 KB</button>
-                            <button type="button" class="preset-btn target-preset-btn" data-kb="1000">1 MB</button>
+                            <button type="button" class="preset-btn target-preset-btn" data-kb="1024">1 MB</button>
                         </div>
                     </div>
 
@@ -500,7 +503,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="reducerProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="reducerProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div id="reducerProgressText" style="font-weight: 600;">Calculating optimal compression...</div>
                 </div>
 
@@ -529,14 +532,15 @@
             <div class="tool-panel" id="panel-cropper">
                 <div class="tool-header">
                     <h1 class="tool-title">Image Cropper</h1>
-                    <p class="tool-desc">Crop with freeform or fixed aspect ratios (1:1, 16:9, 4:3, 215:100), rotate in 90° increments, and zoom.</p>
+                    <p class="tool-desc">Drag the frame to crop, choose a ratio or rotate your image.</p>
                 </div>
 
                 <div class="dropzone" id="cropperUpload">
                     <input type="file" id="cropperFileInput" accept="image/*" class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg>
-                    <div class="dropzone-text">Click to choose or drag an image here</div>
-                    <div class="dropzone-sub">Interactive canvas cropping</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop an image here</div>
+                    <div class="dropzone-sub">PNG, JPEG, WebP and more</div>
+                    <span class="btn btn-key">Choose an image</span>
                 </div>
 
                 <div class="file-card hidden" id="cropperFileCard">
@@ -579,7 +583,7 @@
                                 <span class="slider-val-badge" id="cropperZoomValue">100</span>
                             </div>
                             <div class="range-slider-wrap">
-                                <input type="range" id="cropperZoom" min="100" max="300" value="100">
+                                <input type="range" aria-label="Crop zoom" id="cropperZoom" min="100" max="300" value="100">
                             </div>
                         </div>
                     </div>
@@ -589,10 +593,10 @@
                         <canvas id="cropperCanvas" style="display: block; max-width: 100%;"></canvas>
                         <div id="cropOverlay" style="position: absolute; inset: 0; pointer-events: auto;">
                             <div id="cropBox" style="position: absolute; border: 2px dashed #ffffff; box-shadow: 0 0 0 9999px rgba(0,0,0,0.5); cursor: move;">
-                                <div data-handle="tl" style="position: absolute; top: -6px; left: -6px; width: 12px; height: 12px; background: #fff; cursor: nwse-resize;"></div>
-                                <div data-handle="tr" style="position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; background: #fff; cursor: nesw-resize;"></div>
-                                <div data-handle="bl" style="position: absolute; bottom: -6px; left: -6px; width: 12px; height: 12px; background: #fff; cursor: nesw-resize;"></div>
-                                <div data-handle="br" style="position: absolute; bottom: -6px; right: -6px; width: 12px; height: 12px; background: #fff; cursor: nwse-resize;"></div>
+                                <div data-handle="nw" style="position: absolute; top: -6px; left: -6px; width: 12px; height: 12px; background: #fff; cursor: nwse-resize;"></div>
+                                <div data-handle="ne" style="position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; background: #fff; cursor: nesw-resize;"></div>
+                                <div data-handle="sw" style="position: absolute; bottom: -6px; left: -6px; width: 12px; height: 12px; background: #fff; cursor: nesw-resize;"></div>
+                                <div data-handle="se" style="position: absolute; bottom: -6px; right: -6px; width: 12px; height: 12px; background: #fff; cursor: nwse-resize;"></div>
                             </div>
                         </div>
                     </div>
@@ -602,7 +606,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="cropperProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="cropperProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div>Cropping image...</div>
                 </div>
 
@@ -630,15 +634,16 @@
             <div class="tool-panel" id="panel-imagepdf">
                 <div class="tool-header">
                     <h1 class="tool-title">Image to PDF</h1>
-                    <p class="tool-desc">Combine multiple images into a clean PDF document with custom margins, page sizing, and orientation.</p>
+                    <p class="tool-desc">Arrange images into a PDF and choose the page size, orientation and margins.</p>
                 </div>
 
                 <div class="dropzone" id="pdfUpload">
                     <input type="file" id="pdfFileInput" accept="image/*" multiple class="hidden">
                     <input type="file" id="pdfAddInput" accept="image/*" multiple class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-                    <div class="dropzone-text">Click to choose or drag images here</div>
-                    <div class="dropzone-sub">Add one or multiple image files to compile into PDF</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop images here</div>
+                    <div class="dropzone-sub">PNG, JPEG, WebP and more · Multiple files supported</div>
+                    <span class="btn btn-key">Choose images</span>
                 </div>
 
                 <div class="controls-panel hidden" id="pdfFileList">
@@ -689,7 +694,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="pdfProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="pdfProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div>Building PDF document...</div>
                 </div>
 
@@ -712,14 +717,15 @@
             <div class="tool-panel" id="panel-fileinfo">
                 <div class="tool-header">
                     <h1 class="tool-title">Metadata & Privacy Inspector</h1>
-                    <p class="tool-desc">Inspect deep file metadata, dimensions, color depth, and scrub EXIF/GPS tracking data with one click.</p>
+                    <p class="tool-desc">Check file details and dimensions, or save an image without its original metadata.</p>
                 </div>
 
                 <div class="dropzone" id="infoUpload">
                     <input type="file" id="infoFileInput" class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                    <div class="dropzone-text">Click to choose or drag any file here</div>
-                    <div class="dropzone-sub">Inspect headers, MIME types, and privacy data</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop a file here</div>
+                    <div class="dropzone-sub">Any file type</div>
+                    <span class="btn btn-key">Choose a file</span>
                 </div>
 
                 <div class="file-card hidden" id="infoFileCard">
@@ -762,14 +768,15 @@
             <div class="tool-panel" id="panel-pdfmerge">
                 <div class="tool-header">
                     <h1 class="tool-title">PDF Merger</h1>
-                    <p class="tool-desc">Combine multiple PDF documents into a single document with custom ordering. 100% private in-browser merging.</p>
+                    <p class="tool-desc">Combine PDFs in the order you choose.</p>
                 </div>
 
                 <div class="dropzone" id="pdfMergeUpload">
                     <input type="file" id="pdfMergeFileInput" accept="application/pdf,.pdf" multiple class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color: var(--accent-pdf);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
-                    <div class="dropzone-text">Click to choose or drag multiple PDF files here</div>
-                    <div class="dropzone-sub">Fast client-side assembly with zero server latency</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop PDFs here</div>
+                    <div class="dropzone-sub">PDF documents · Multiple files supported</div>
+                    <span class="btn btn-key">Choose PDFs</span>
                 </div>
 
                 <div class="controls-panel hidden" id="pdfMergeControls">
@@ -788,7 +795,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="pdfMergeProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="pdfMergeProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div id="pdfMergeProgressText" style="font-weight: 600;">Combining PDF documents...</div>
                 </div>
 
@@ -811,14 +818,15 @@
             <div class="tool-panel" id="panel-pdfcompress">
                 <div class="tool-header">
                     <h1 class="tool-title">PDF Compressor & Size Reducer</h1>
-                    <p class="tool-desc">Reduce PDF document file size for easy email sharing or portal uploads using client-side page optimization.</p>
+                    <p class="tool-desc">Optimize a text document or reduce the resolution of scanned pages.</p>
                 </div>
 
                 <div class="dropzone" id="pdfCompressUpload">
                     <input type="file" id="pdfCompressFileInput" accept="application/pdf,.pdf" class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color: var(--accent-pdf);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-                    <div class="dropzone-text">Click to choose or drag a PDF here</div>
-                    <div class="dropzone-sub">Smart page recompression and resolution optimization</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop a PDF here</div>
+                    <div class="dropzone-sub">Your PDF stays on this device</div>
+                    <span class="btn btn-key">Choose a PDF</span>
                 </div>
 
                 <div class="file-card hidden" id="pdfCompressFileCard">
@@ -840,8 +848,8 @@
                     <div class="form-group" style="margin-bottom: 16px;">
                         <label class="form-label" for="pdfCompressMode">Optimization Engine</label>
                         <select class="select-input" id="pdfCompressMode">
-                            <option value="vector" selected>⚡ Smart Vector & Stream Optimizer (Recommended for Notes, Text, & E-books — Zero Loss, Instant)</option>
-                            <option value="scanned">🖼️ Scanned Document Mode (Downsamples Raster Pages / Scans)</option>
+                            <option value="vector" selected>Preserve text and graphics</option>
+                            <option value="scanned">Reduce scan resolution</option>
                         </select>
                         <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;" id="pdfCompressModeHelp">
                             Preserves text clarity, vector graphics, and fonts while compressing cross-references and stream objects.
@@ -863,7 +871,7 @@
                             <div class="form-group">
                                 <label class="form-label" for="pdfCompressRange">Page Range to Process</label>
                                 <input type="text" class="input-text mono" id="pdfCompressRange" placeholder="All pages (or e.g. 1-20, 35)">
-                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Leave blank for all pages</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Leave blank for all pages. Other pages stay in the document.</div>
                             </div>
                         </div>
 
@@ -873,7 +881,7 @@
                                 <span class="slider-val-badge" id="pdfCompressQualityVal">65%</span>
                             </div>
                             <div class="range-slider-wrap">
-                                <input type="range" id="pdfCompressQuality" min="20" max="90" value="65">
+                                <input type="range" aria-label="Scan quality" id="pdfCompressQuality" min="20" max="90" value="65">
                             </div>
                         </div>
                     </div>
@@ -883,7 +891,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="pdfCompressProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="pdfCompressProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div id="pdfCompressProgressText" style="font-weight: 600; margin-bottom: 12px;">Compressing pages...</div>
                     <div style="width: 100%; max-width: 300px; height: 6px; background: var(--bg-surface-elevated); border-radius: 3px; margin: 0 auto; overflow: hidden;">
                         <div id="pdfCompressProgressFill" style="width: 0%; height: 100%; background: var(--accent-pdf); transition: width 150ms ease;"></div>
@@ -915,14 +923,15 @@
             <div class="tool-panel" id="panel-pdfedit">
                 <div class="tool-header">
                     <h1 class="tool-title">PDF Editor & Annotator</h1>
-                    <p class="tool-desc">Stamp watermarks, add page numbers, type custom text, or draw and place your signature directly onto PDF pages.</p>
+                    <p class="tool-desc">Add watermarks, page numbers, text and signatures.</p>
                 </div>
 
                 <div class="dropzone" id="pdfEditUpload">
                     <input type="file" id="pdfEditFileInput" accept="application/pdf,.pdf" class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color: var(--accent-pdf);"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                    <div class="dropzone-text">Click to choose or drag a PDF here to edit</div>
-                    <div class="dropzone-sub">Add text, watermarks, numbering, and electronic signatures</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop a PDF here</div>
+                    <div class="dropzone-sub">Your PDF stays on this device</div>
+                    <span class="btn btn-key">Choose a PDF</span>
                 </div>
 
                 <div class="file-card hidden" id="pdfEditFileCard">
@@ -958,7 +967,7 @@
                                     <span class="slider-val-badge" id="pdfEditWmOpacityVal">30%</span>
                                 </div>
                                 <div class="range-slider-wrap">
-                                    <input type="range" id="pdfEditWmOpacity" min="5" max="100" value="30">
+                                    <input type="range" aria-label="Watermark opacity" id="pdfEditWmOpacity" min="5" max="100" value="30">
                                 </div>
                             </div>
                             <div class="form-group">
@@ -1045,7 +1054,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="pdfEditProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="pdfEditProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div>Applying annotations and rebuilding PDF...</div>
                 </div>
 
@@ -1068,14 +1077,15 @@
             <div class="tool-panel" id="panel-pdfsplit">
                 <div class="tool-header">
                     <h1 class="tool-title">PDF Splitter & Page Extractor</h1>
-                    <p class="tool-desc">Extract selected pages into a new PDF, remove unwanted pages, or split every page into separate files.</p>
+                    <p class="tool-desc">Extract selected pages, remove pages or save each page as a separate PDF.</p>
                 </div>
 
                 <div class="dropzone" id="pdfSplitUpload">
                     <input type="file" id="pdfSplitFileInput" accept="application/pdf,.pdf" class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color: var(--accent-pdf);"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
-                    <div class="dropzone-text">Click to choose or drag a PDF here to split</div>
-                    <div class="dropzone-sub">Interactive visual page selector</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop a PDF here</div>
+                    <div class="dropzone-sub">Your PDF stays on this device</div>
+                    <span class="btn btn-key">Choose a PDF</span>
                 </div>
 
                 <div class="file-card hidden" id="pdfSplitFileCard">
@@ -1098,7 +1108,7 @@
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <label class="form-label" for="pdfSplitRange" style="margin: 0;">Page Range:</label>
-                            <input type="text" class="input-text mono" id="pdfSplitRange" placeholder="e.g. 1-3, 5" style="width: 140px; padding: 4px 8px; font-size: 0.85rem;">
+                            <input type="text" class="input-text mono" id="pdfSplitRange" aria-label="Page range" placeholder="e.g. 1-3, 5" style="width: 140px; padding: 4px 8px; font-size: 0.85rem;">
                         </div>
                     </div>
 
@@ -1114,7 +1124,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="pdfSplitProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="pdfSplitProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div id="pdfSplitProgressText" style="font-weight: 600;">Splitting PDF...</div>
                 </div>
 
@@ -1137,14 +1147,15 @@
             <div class="tool-panel" id="panel-pdftoimg">
                 <div class="tool-header">
                     <h1 class="tool-title">PDF to Images Converter</h1>
-                    <p class="tool-desc">Render each page of a PDF file into crisp PNG or JPEG images at standard or high retina resolutions.</p>
+                    <p class="tool-desc">Save PDF pages as PNG or JPEG images, individually or in a ZIP archive.</p>
                 </div>
 
                 <div class="dropzone" id="pdfToImgUpload">
                     <input type="file" id="pdfToImgFileInput" accept="application/pdf,.pdf" class="hidden">
-                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color: var(--accent-pdf);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><circle cx="10" cy="13" r="1.5"/><polyline points="16 17 13 14 10 17"/></svg>
-                    <div class="dropzone-text">Click to choose or drag a PDF here</div>
-                    <div class="dropzone-sub">Converts pages to PNG or JPEG with ZIP download</div>
+                    <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5"/></svg>
+                    <div class="dropzone-text">Drop a PDF here</div>
+                    <div class="dropzone-sub">Your PDF stays on this device</div>
+                    <span class="btn btn-key">Choose a PDF</span>
                 </div>
 
                 <div class="file-card hidden" id="pdfToImgFileCard">
@@ -1170,9 +1181,9 @@
                         <div class="form-group">
                             <label class="form-label" for="pdfToImgScale">Rendering DPI / Scale</label>
                             <select class="select-input" id="pdfToImgScale">
-                                <option value="1.5" selected>Standard (150 DPI)</option>
-                                <option value="2.0">High Resolution (200 DPI)</option>
-                                <option value="3.0">Ultra High-Res (300 DPI Retina)</option>
+                                <option value="150" selected>Standard (150 DPI)</option>
+                                <option value="200">High Resolution (200 DPI)</option>
+                                <option value="300">High resolution (300 DPI)</option>
                             </select>
                         </div>
                     </div>
@@ -1182,7 +1193,7 @@
                     </div>
                 </div>
 
-                <div class="controls-panel hidden" id="pdfToImgProcessing" style="text-align: center; padding: 40px;">
+                <div class="controls-panel hidden" id="pdfToImgProcessing" role="status" style="text-align: center; padding: 40px;">
                     <div id="pdfToImgProgressText" style="font-weight: 600; margin-bottom: 12px;">Rendering pages...</div>
                     <div style="width: 100%; max-width: 300px; height: 6px; background: var(--bg-surface-elevated); border-radius: 3px; margin: 0 auto; overflow: hidden;">
                         <div id="pdfToImgProgressFill" style="width: 0%; height: 100%; background: var(--accent-pdf); transition: width 150ms ease;"></div>
@@ -1206,15 +1217,8 @@
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="toast-container"></div>
 
-    <!-- Verified Client-Side Libraries -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-    <!-- App Engine & Utilities -->
     <script src="js/utils.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/studio.js"></script>
 
     <!-- Image Tools -->
     <script src="js/image-converter.js"></script>
@@ -1231,6 +1235,7 @@
     <script src="js/pdf-editor.js"></script>
     <script src="js/pdf-splitter.js"></script>
     <script src="js/pdf-to-image.js"></script>
+    <script src="js/app.js"></script>
 </body>
 
 </html>

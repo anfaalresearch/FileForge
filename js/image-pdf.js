@@ -29,7 +29,6 @@
     let pdfBlob = null;
 
     FF.setupDropZone(upload, fileInput, handleFiles);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('imagepdf', handleFiles);
 
     if (addMoreBtn && addInput) {
         addMoreBtn.addEventListener('click', () => addInput.click());
@@ -120,11 +119,6 @@
             return;
         }
 
-        if (typeof window.jspdf === 'undefined' && typeof window.jsPDF === 'undefined') {
-            FF.toast('PDF library is loading — please try again in a moment.', 'warning');
-            return;
-        }
-
         const orientationRadio = document.querySelector('input[name="pdfOrientation"]:checked');
         const orientation = orientationRadio ? orientationRadio.value : 'portrait';
         const pageSize = pageSizeSelect ? pageSizeSelect.value : 'a4';
@@ -134,14 +128,8 @@
         FF.show(processing);
 
         try {
-            const { jsPDF } = window.jspdf || window;
-            const pdf = new jsPDF({
-                orientation: orientation === 'auto' ? 'portrait' : orientation,
-                unit: 'pt',
-                format: pageSize === 'fit' ? 'a4' : pageSize
-            });
-
-            let firstPage = true;
+            const { PDFDocument } = await FF.loadLibrary('PDFLib');
+            const pdf = await PDFDocument.create();
 
             for (let i = 0; i < files.length; i++) {
                 const file = files[i];
@@ -174,13 +162,7 @@
                     }
                 }
 
-                if (!firstPage) {
-                    pdf.addPage([pageW, pageH], pageW > pageH ? 'landscape' : 'portrait');
-                } else {
-                    pdf.internal.pageSize.width = pageW;
-                    pdf.internal.pageSize.height = pageH;
-                }
-
+                const page = pdf.addPage([pageW, pageH]);
                 const availW = pageW - (marginVal * 2);
                 const availH = pageH - (marginVal * 2);
 
@@ -194,14 +176,16 @@
                 canvas.width = imgW;
                 canvas.height = imgH;
                 const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, imgW, imgH);
                 ctx.drawImage(img, 0, 0);
-                const dataUrl = canvas.toDataURL('image/jpeg', 0.90);
-
-                pdf.addImage(dataUrl, 'JPEG', dx, dy, drawW, drawH);
-                firstPage = false;
+                const blob = await FF.encode(canvas, 'image/jpeg', 0.9);
+                canvas.width = 0;
+                const photo = await pdf.embedJpg(await blob.arrayBuffer());
+                page.drawImage(photo, { x: dx, y: dy, width: drawW, height: drawH });
             }
 
-            pdfBlob = pdf.output('blob');
+            pdfBlob = new Blob([await pdf.save()], { type: 'application/pdf' });
 
             FF.hide(processing);
             FF.show(result);

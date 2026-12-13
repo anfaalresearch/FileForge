@@ -44,7 +44,6 @@
     let drag = null; // { type: 'move'|handle, startX, startY, startRect }
 
     FF.setupDropZone(upload, fileInput, handleFile);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('cropper', handleFile);
 
     // Aspect ratio preset buttons
     document.querySelectorAll('#cropperControls .preset-btn').forEach(btn => {
@@ -76,28 +75,29 @@
     if (rotateBtn) {
         rotateBtn.addEventListener('click', () => {
             rotation = (rotation + 90) % 360;
+            if (img) enforceCropAspect();
             if (img) drawCanvas();
         });
     }
 
     // Reset crop
-    if (resetCropBtn) {
-        resetCropBtn.addEventListener('click', () => {
-            cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
-            rotation = 0;
-            zoom = 1;
-            zoomSlider.value = 100;
-            zoomValue.textContent = '100';
-            if (img) drawCanvas();
-        });
+    function resetCrop() {
+        cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+        rotation = 0;
+        zoom = 1;
+        if (img) enforceCropAspect();
+        zoomSlider.value = 100;
+        zoomValue.textContent = '100';
+        if (img) drawCanvas();
     }
+    resetCropBtn.addEventListener('click', resetCrop);
 
     if (removeBtn) removeBtn.addEventListener('click', resetTool);
     if (cropBtn) cropBtn.addEventListener('click', cropImage);
     if (downloadBtn) {
         downloadBtn.addEventListener('click', () => {
             if (!resultBlob || !currentFile) return;
-            const ext = FF.getFileExtension(currentFile.name) || 'png';
+            const ext = FF.mimeToExt(resultBlob.type);
             const newName = currentFile.name.replace(/\.[^/.]+$/, '') + '-cropped.' + ext;
             FF.downloadBlob(resultBlob, newName);
             FF.toast('Cropped image downloaded!', 'success');
@@ -106,47 +106,22 @@
     if (resetAllBtn) resetAllBtn.addEventListener('click', resetTool);
 
     // ---- Drag handling on crop overlay ----
-    if (cropOverlay) {
-        cropOverlay.addEventListener('mousedown', startDrag);
-        cropOverlay.addEventListener('touchstart', startDragTouch, { passive: false });
-    }
+    cropOverlay.addEventListener('pointerdown', startDrag);
+    cropOverlay.addEventListener('pointermove', event => {
+        if (drag && cropOverlay.hasPointerCapture(event.pointerId)) applyDrag(event.clientX, event.clientY);
+    });
+    cropOverlay.addEventListener('lostpointercapture', () => { drag = null; });
 
-    function startDrag(e) {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        const handle = e.target.getAttribute('data-handle');
-        initDrag(e.clientX, e.clientY, handle);
-        window.addEventListener('mousemove', onDrag);
-        window.addEventListener('mouseup', endDrag);
-    }
-
-    function startDragTouch(e) {
-        if (e.touches.length !== 1) return;
-        e.preventDefault();
-        const handle = e.target.getAttribute('data-handle');
-        initDrag(e.touches[0].clientX, e.touches[0].clientY, handle);
-        window.addEventListener('touchmove', onDragTouch, { passive: false });
-        window.addEventListener('touchend', endDragTouch);
-    }
-
-    function initDrag(clientX, clientY, handle) {
+    function startDrag(event) {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        cropOverlay.setPointerCapture(event.pointerId);
         drag = {
-            type: handle || 'move',
-            startX: clientX,
-            startY: clientY,
+            type: event.target.dataset.handle || 'move',
+            startX: event.clientX,
+            startY: event.clientY,
             startRect: { ...cropRect },
         };
-    }
-
-    function onDrag(e) {
-        if (!drag) return;
-        applyDrag(e.clientX, e.clientY);
-    }
-
-    function onDragTouch(e) {
-        if (!drag || e.touches.length !== 1) return;
-        e.preventDefault();
-        applyDrag(e.touches[0].clientX, e.touches[0].clientY);
     }
 
     function applyDrag(clientX, clientY) {
@@ -166,47 +141,39 @@
             cropRect.x = nx;
             cropRect.y = ny;
         } else {
-            let { x, y, w, h } = sr;
-            const h_ = drag.type;
-            if (h_.includes('e')) { w = Math.max(0.05, sr.w + dx); }
-            if (h_.includes('s')) { h = Math.max(0.05, sr.h + dy); }
-            if (h_.includes('w')) { const nw = Math.max(0.05, sr.w - dx); x = sr.x + (sr.w - nw); w = nw; }
-            if (h_.includes('n')) { const nh = Math.max(0.05, sr.h - dy); y = sr.y + (sr.h - nh); h = nh; }
-            // Clamp
-            if (x < 0) { w += x; x = 0; }
-            if (y < 0) { h += y; y = 0; }
-            if (x + w > 1) w = 1 - x;
-            if (y + h > 1) h = 1 - y;
+            // Anchor the opposite corner and clamp in normalized coordinates.
+            const west = drag.type.includes('w');
+            const north = drag.type.includes('n');
+            const anchorX = west ? sr.x + sr.w : sr.x;
+            const anchorY = north ? sr.y + sr.h : sr.y;
+            const maxW = west ? anchorX : 1 - anchorX;
+            const maxH = north ? anchorY : 1 - anchorY;
+            let w = Math.min(maxW, Math.max(.03, sr.w + (west ? -dx : dx)));
+            let h = Math.min(maxH, Math.max(.03, sr.h + (north ? -dy : dy)));
             if (aspectRatio) {
-                const targetH = w / aspectRatio;
-                h = targetH;
-                if (y + h > 1) { h = 1 - y; w = h * aspectRatio; }
+                const ratio = normalizedRatio();
+                w = Math.min(maxW, maxH * ratio, Math.abs(dx) > Math.abs(dy) ? w : h * ratio);
+                h = w / ratio;
             }
-            cropRect = { x, y, w, h };
+            cropRect = { x: west ? anchorX - w : anchorX, y: north ? anchorY - h : anchorY, w, h };
         }
         updateCropBox();
     }
 
-    function endDrag() {
-        drag = null;
-        window.removeEventListener('mousemove', onDrag);
-        window.removeEventListener('mouseup', endDrag);
-    }
-
-    function endDragTouch() {
-        drag = null;
-        window.removeEventListener('touchmove', onDragTouch);
-        window.removeEventListener('touchend', endDragTouch);
+    function normalizedRatio() {
+        const ratio = img.naturalWidth / img.naturalHeight;
+        return rotation % 180 ? aspectRatio * ratio : aspectRatio / ratio;
     }
 
     function enforceCropAspect() {
         if (!aspectRatio) return;
-        const targetH = cropRect.w / aspectRatio;
-        cropRect.h = Math.min(targetH, 1 - cropRect.y);
-        cropRect.w = cropRect.h * aspectRatio;
+        const ratio = normalizedRatio();
+        const w = .8 * Math.min(1, ratio);
+        const h = w / ratio;
+        cropRect = { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
     }
 
-    function handleFile(file) {
+    async function handleFile(file) {
         if (!file || !file.type.startsWith('image/')) {
             FF.toast('Please upload an image file.', 'error');
             return;
@@ -216,6 +183,7 @@
             return;
         }
 
+        img = await FF.loadImage(file);
         currentFile = file;
         fileName.textContent = file.name;
         fileSize.textContent = FF.formatFileSize(file.size);
@@ -232,17 +200,7 @@
         FF.hide(processing);
         resultBlob = null;
 
-        const tempImg = new Image();
-        tempImg.onload = () => {
-            img = tempImg;
-            cropRect = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
-            rotation = 0;
-            zoom = 1;
-            zoomSlider.value = 100;
-            zoomValue.textContent = '100';
-            drawCanvas();
-        };
-        tempImg.src = url;
+        resetCrop();
     }
 
     function drawCanvas() {
@@ -251,9 +209,9 @@
         const displayW = isRotated90 ? img.naturalHeight : img.naturalWidth;
         const displayH = isRotated90 ? img.naturalWidth  : img.naturalHeight;
 
-        const maxW = canvasWrap.clientWidth || 600;
+        const maxW = canvasWrap.parentElement.clientWidth || 600;
         const maxH = 400;
-        let scale = Math.min(maxW / displayW, maxH / displayH, 1) * zoom;
+        const scale = Math.min(maxW / displayW, maxH / displayH, 1);
         canvas.width  = Math.round(displayW * scale);
         canvas.height = Math.round(displayH * scale);
 
@@ -262,6 +220,7 @@
         ctx.save();
         ctx.translate(canvas.width / 2, canvas.height / 2);
         ctx.rotate((rotation * Math.PI) / 180);
+        ctx.scale(zoom, zoom);
         ctx.drawImage(img, -img.naturalWidth * scale / 2, -img.naturalHeight * scale / 2, img.naturalWidth * scale, img.naturalHeight * scale);
         ctx.restore();
 
@@ -270,8 +229,6 @@
 
     function updateCropBox() {
         if (!canvas || !cropBox || !cropOverlay) return;
-        const cw = canvas.clientWidth  || canvas.width;
-        const ch = canvas.clientHeight || canvas.height;
         cropBox.style.left   = (cropRect.x * 100) + '%';
         cropBox.style.top    = (cropRect.y * 100) + '%';
         cropBox.style.width  = (cropRect.w * 100) + '%';
@@ -294,32 +251,22 @@
             const srcW = isRotated90 ? img.naturalHeight : img.naturalWidth;
             const srcH = isRotated90 ? img.naturalWidth  : img.naturalHeight;
 
-            const sx = Math.round(cropRect.x * srcW);
-            const sy = Math.round(cropRect.y * srcH);
-            const sw = Math.round(cropRect.w * srcW);
-            const sh = Math.round(cropRect.h * srcH);
-
-            const offscreen = document.createElement('canvas');
-            offscreen.width  = isRotated90 ? img.naturalHeight : img.naturalWidth;
-            offscreen.height = isRotated90 ? img.naturalWidth  : img.naturalHeight;
-            const octx = offscreen.getContext('2d');
-            octx.save();
-            octx.translate(offscreen.width / 2, offscreen.height / 2);
-            octx.rotate((rotation * Math.PI) / 180);
-            octx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
-            octx.restore();
-
-            // Crop out
+            // Draw just the selected region at source resolution, matching the
+            // rotation and center zoom used by the preview.
+            const sx = ((cropRect.x - .5) / zoom + .5) * srcW;
+            const sy = ((cropRect.y - .5) / zoom + .5) * srcH;
+            const sw = Math.max(1, Math.round(cropRect.w * srcW / zoom));
+            const sh = Math.max(1, Math.round(cropRect.h * srcH / zoom));
             const out = document.createElement('canvas');
-            out.width  = sw;
+            out.width = sw;
             out.height = sh;
-            const outCtx = out.getContext('2d');
-            outCtx.drawImage(offscreen, sx, sy, sw, sh, 0, 0, sw, sh);
-
-            const mime = currentFile.type || 'image/png';
-            const blob = await new Promise((resolve, reject) => {
-                out.toBlob(b => b ? resolve(b) : reject(new Error('Crop failed.')), mime, 0.92);
-            });
+            const ctx = out.getContext('2d');
+            ctx.translate(srcW / 2 - sx, srcH / 2 - sy);
+            ctx.rotate(rotation * Math.PI / 180);
+            ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+            const mime = currentFile.type === 'image/jpeg' || (currentFile.type === 'image/webp' && FF.canEncodeWebP)
+                ? currentFile.type : 'image/png';
+            const blob = await FF.encode(out, mime, .92);
 
             resultBlob = blob;
             FF.hide(processing);

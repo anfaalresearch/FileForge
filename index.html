@@ -1,549 +1,179 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
-
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FileForge — High-Performance Browser File & PDF Studio</title>
-    <meta name="description" content="Local, privacy-first Image and PDF processing directly in your browser. Convert any format, resize with custom dimensions (e.g. 215x100), compress, merge, edit, and annotate without uploading.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <title>FileForge — Private image and PDF tools</title>
+    <meta name="description" content="Convert, resize and compress images. Merge, edit and split PDFs. Twelve free tools that run in your browser and keep your files on your device.">
+    <link rel="icon" href="assets/mark.svg">
+    <link rel="preload" as="font" type="font/woff2" href="assets/inter.woff2" crossorigin>
+    <script src="js/theme.js"></script>
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/responsive.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><path d='M30 70 L50 30 L70 70 Z' fill='white'/></svg>">
+    <link rel="stylesheet" href="css/home.css">
 </head>
-
 <body>
-    <!-- Top Navigation -->
-    <nav class="navbar" id="navbar">
-        <div class="nav-container">
-            <a href="index.html" class="nav-brand">
-                <span class="brand-icon">F</span>
-                <span>FileForge</span>
-            </a>
-
-            <div class="nav-tabs">
-                <a href="#image-suite" class="nav-tab-item">
-                    <span>Image Suite</span>
-                </a>
-                <a href="#pdf-suite" class="nav-tab-item">
-                    <span>PDF Suite</span>
-                </a>
-                <a href="#privacy" class="nav-tab-item">
-                    <span>Architecture</span>
-                </a>
-            </div>
-
-            <div class="nav-actions">
-                <div class="privacy-badge">
-                    <span class="privacy-dot"></span>
-                    <span>100% In-Browser Execution</span>
-                </div>
-                <a href="tools.html" class="btn btn-primary btn-sm">Open Studio</a>
-                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+    <nav class="home-nav" aria-label="Main">
+        <a class="nav-brand" href="index.html"><img src="assets/mark.svg" width="33" height="33" alt="">FileForge</a>
+        <div class="home-links">
+            <a href="#tools">All tools</a>
+            <a href="#how">How it works</a>
+            <a href="https://github.com/anfaalresearch/FileForge">GitHub <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg></a>
+        </div>
+        <div class="nav-actions">
+            <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
                     <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
                     <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                 </button>
-            </div>
+            <a href="tools.html" class="btn btn-key">Open Studio <span><svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg></span></a>
         </div>
     </nav>
+    <main>
+        <header class="hero" id="quickDropZone">
+            <h1>Image &amp; PDF tools.<br><span>Right in your browser.</span></h1>
+            <input type="file" id="quickFileInput" accept="image/*,application/pdf,.pdf" multiple hidden>
+            <button class="btn btn-key choose" id="chooseFiles">
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/></svg></span>
+                Choose files
+            </button>
+            <p>or drag and drop anywhere</p>
+        </header>
 
-    <!-- Hero Section -->
-    <header class="hero-section">
-        <div class="hero-tag">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Local WebAssembly & Canvas Engine · No Network Uploads</span>
-        </div>
-
-        <h1 class="hero-title">
-            Local File Processing.<br>
-            <span class="hero-title-accent">Zero Cloud Uploads.</span>
-        </h1>
-
-        <p class="hero-subtitle">
-            A comprehensive, client-side toolkit for <strong>Images</strong> and <strong>PDFs</strong>. Convert any format, resize with custom dimensions (e.g. 215 × 100), compress, merge, edit, and annotate files directly in your browser's local memory.
-        </p>
-
-        <!-- Quick Universal Dropzone -->
-        <div class="hero-quick-drop" id="quickDropZone" role="button" tabindex="0">
-            <input type="file" id="quickFileInput" class="hidden">
-            <div class="quick-drop-content" id="quickDropInitial">
-                <div class="quick-drop-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                </div>
-                <div class="quick-drop-title">Drop any image or PDF here to start</div>
-                <div class="quick-drop-sub">Drop an image for Conversion / Resizing / Compression · Drop a PDF for Merge / Compress / Edit</div>
+        <section class="showcase" aria-label="Featured tools">
+            <a class="tile converter" href="tools.html?tool=converter">
+                <div class="art" aria-hidden="true"><span class="doc jpg">JPG</span><span class="doc png">PNG</span><span class="swap"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg></span></div>
+                <span class="tile-label">Image Converter <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg></span>
+            </a>
+            <div class="tile comparison">
+                <img src="assets/summit-small.webp" alt="" width="1152" height="1152">
+                <img class="original" src="assets/summit.webp" alt="Mountain peak at sunrise" width="1152" height="1152" fetchpriority="high">
+                <span class="before">Original · 164 KB</span>
+                <span class="after">Compressed · 49 KB</span>
+                <div class="divider" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg></span></div>
+                <input id="compare" aria-label="Compare original and compressed sample" type="range" min="0" max="100" value="50">
+                <a class="tile-label" href="tools.html?tool=compressor">Image Compressor <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg></a>
             </div>
+            <a class="tile pdfmerge" href="tools.html?tool=pdfmerge">
+                <div class="art" aria-hidden="true"><span class="doc sheet"></span><span class="doc pdf">PDF</span></div>
+                <span class="tile-label">PDF Merger <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg></span>
+            </a>
+            <a class="tile resizer" href="tools.html?tool=resizer">
+                <div class="art" aria-hidden="true"><div class="selection"><span></span><span></span><span></span><span></span><svg viewBox="0 0 24 24"><path d="M14 4h6v6M4 14v6h6M20 4 4 20"/></svg></div></div>
+                <span class="tile-label">Image Resizer <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg></span>
+            </a>
+            <a class="tile pdfedit" href="tools.html?tool=pdfedit">
+                <div class="art" aria-hidden="true"><div class="paper"><svg viewBox="0 0 100 50"><path d="M8 40C83-9 44 1 28 23S22 52 47 28Q44 49 59 29Q56 39 70 33L91 27"/></svg></div><div class="pen"></div></div>
+                <span class="tile-label">PDF Editor <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg></span>
+            </a>
+        </section>
+        <a class="browse" href="#tools">Explore all 12 tools <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
 
-            <!-- Quick Drop Interactive Action Card -->
-            <div class="quick-drop-action-card hidden" id="quickDropActionCard">
-                <div class="quick-drop-file-pill">
-                    <span id="quickDropFileName">document.pdf</span>
-                    <span class="mono" id="quickDropFileSize" style="color: var(--text-muted); font-size: 0.82rem;">0 KB</span>
-                    <button type="button" class="btn btn-ghost btn-sm" id="quickDropCancel" title="Clear file" style="padding: 2px 8px; margin-left: 6px;">✕</button>
+        <section class="library" id="tools" aria-labelledby="tools-title">
+            <div class="section-heading">
+                <h2 id="tools-title">All tools</h2>
+                <div class="filters" role="group" aria-label="Filter tools">
+                    <button data-category="all" aria-pressed="true">All</button>
+                    <button data-category="image" aria-pressed="false">Images</button>
+                    <button data-category="pdf" aria-pressed="false">PDFs</button>
                 </div>
-                <div style="font-size: 0.86rem; font-weight: 600; color: var(--text-muted);">Select action for this file:</div>
-                <div class="quick-drop-actions" id="quickDropActions"></div>
             </div>
-        </div>
-
-        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-            <a href="tools.html?tool=converter" class="btn btn-primary btn-lg">Open Image Studio</a>
-            <a href="tools.html?tool=pdfmerge" class="btn btn-pdf btn-lg">Open PDF Studio</a>
-        </div>
-    </header>
-
-    <!-- SECTION 1: IMAGE SUITE -->
-    <section class="studio-section" id="image-suite">
-        <div class="section-header-wrap">
-            <div>
-                <h2 class="section-heading">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--accent-primary);"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                    <span>Image Suite</span>
-                </h2>
-                <p class="text-muted text-sm">Professional client-side raster and vector image manipulation.</p>
+            <div class="tools-grid">
+                <a class="tool-card" data-cat="image" href="tools.html?tool=converter">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
+                    <h3>Image Converter</h3>
+                    <p>Convert one image or a batch to a new format.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="image" href="tools.html?tool=resizer">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+                    <h3>Image Resizer</h3>
+                    <p>Choose exact dimensions or scale by percentage.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="image" href="tools.html?tool=compressor">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"/><polyline points="14 2 14 8 20 8"/></svg></span>
+                    <h3>Image Compressor</h3>
+                    <p>Adjust quality and compare file sizes.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="image" href="tools.html?tool=reducer">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+                    <h3>Image Size Reducer</h3>
+                    <p>Shrink an image to fit a file size limit.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="image" href="tools.html?tool=cropper">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg></span>
+                    <h3>Image Cropper</h3>
+                    <p>Crop, rotate and zoom with preset or custom ratios.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="image" href="tools.html?tool=imagepdf">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
+                    <h3>Image to PDF</h3>
+                    <p>Arrange photos into a PDF with custom margins.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="image" href="tools.html?tool=fileinfo">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+                    <h3>File Info & EXIF</h3>
+                    <p>Check file details and strip metadata from images.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="pdf" href="tools.html?tool=pdfmerge">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg></span>
+                    <h3>PDF Merger</h3>
+                    <p>Reorder and combine multiple PDFs into one.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="pdf" href="tools.html?tool=pdfcompress">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
+                    <h3>PDF Compressor</h3>
+                    <p>Optimize text documents or downsample scans.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="pdf" href="tools.html?tool=pdfedit">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+                    <h3>PDF Editor</h3>
+                    <p>Sign documents, add text and number pages.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="pdf" href="tools.html?tool=pdfsplit">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></span>
+                    <h3>PDF Splitter</h3>
+                    <p>Extract selected pages or save them individually.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
+                <a class="tool-card" data-cat="pdf" href="tools.html?tool=pdftoimg">
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><circle cx="10" cy="13" r="1.5"/><polyline points="16 17 13 14 10 17"/></svg></span>
+                    <h3>PDF to Images</h3>
+                    <p>Export pages as PNG or JPEG images.</p>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
+                </a>
             </div>
-            <a href="tools.html?tool=converter" class="btn btn-outline btn-sm">Launch Image Studio →</a>
-        </div>
-
-        <div class="tools-grid">
-            <!-- Tool 1: Converter -->
-            <a href="tools.html?tool=converter" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                        </div>
-                        <span class="badge badge-info">Batch Enabled</span>
-                    </div>
-                    <div class="tool-card-title">Image Converter</div>
-                    <div class="tool-card-desc">Convert from any format to any format: PNG, JPG, JPEG, WEBP, GIF, BMP, ICO, and SVG with background fill options.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">PNG · JPG · WEBP · ICO · SVG</span>
-                    <span>Convert →</span>
-                </div>
-            </a>
-
-            <!-- Tool 2: Resizer -->
-            <a href="tools.html?tool=resizer" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                        </div>
-                        <span class="badge badge-neutral">Arbitrary Dimensions</span>
-                    </div>
-                    <div class="tool-card-title">Image Resizer</div>
-                    <div class="tool-card-desc">Set custom changeable dimensions (e.g. 215 × 100), lock or unlock aspect ratio, stretch or crop to fill, and scale by percentage.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">215×100 · 16:9 · 4:3 · Presets</span>
-                    <span>Resize →</span>
-                </div>
-            </a>
-
-            <!-- Tool 3: Compressor -->
-            <a href="tools.html?tool=compressor" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"/><polyline points="14 2 14 8 20 8"/></svg>
-                        </div>
-                        <span class="badge badge-success">Up to -90%</span>
-                    </div>
-                    <div class="tool-card-title">Image Compressor</div>
-                    <div class="tool-card-desc">Lossy and lossless visual compression with live quality slider, side-by-side comparison, and format re-encoding.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">WebP · JPEG · PNG</span>
-                    <span>Compress →</span>
-                </div>
-            </a>
-
-            <!-- Tool 4: Size Reducer -->
-            <a href="tools.html?tool=reducer" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                        </div>
-                        <span class="badge badge-neutral">Target Sizing</span>
-                    </div>
-                    <div class="tool-card-title">Image Size Reducer</div>
-                    <div class="tool-card-desc">Specify an exact file size target in KB (e.g. 50 KB, 100 KB, 200 KB) with intelligent binary search quality optimization.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">Exact KB Targets</span>
-                    <span>Reduce →</span>
-                </div>
-            </a>
-
-            <!-- Tool 5: Cropper -->
-            <a href="tools.html?tool=cropper" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg>
-                        </div>
-                        <span class="badge badge-neutral">Canvas Crop</span>
-                    </div>
-                    <div class="tool-card-title">Image Cropper</div>
-                    <div class="tool-card-desc">Interactive canvas crop box with preset ratios (1:1, 16:9, 4:3, 215:100), 90° rotation, and zoom.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">Freeform · Locked Ratios</span>
-                    <span>Crop →</span>
-                </div>
-            </a>
-
-            <!-- Tool 6: Image to PDF -->
-            <a href="tools.html?tool=imagepdf" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-                        </div>
-                        <span class="badge badge-neutral">Multi-Image</span>
-                    </div>
-                    <div class="tool-card-title">Image to PDF</div>
-                    <div class="tool-card-desc">Combine multiple photos into a single PDF document. Customize paper size (A4, Letter, Fit), orientation, and margins.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">A4 · US Letter · Reorder</span>
-                    <span>Compile →</span>
-                </div>
-            </a>
-
-            <!-- Tool 7: EXIF Inspector -->
-            <a href="tools.html?tool=fileinfo" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                        </div>
-                        <span class="badge badge-success">Privacy Scrubber</span>
-                    </div>
-                    <div class="tool-card-title">Metadata & EXIF Cleaner</div>
-                    <div class="tool-card-desc">Inspect dimensions, MIME headers, and aspect ratios. Strip GPS coordinates, camera serials, and EXIF tags before sharing.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">EXIF · GPS · Metadata Strip</span>
-                    <span>Inspect →</span>
-                </div>
-            </a>
-        </div>
-    </section>
-
-    <!-- SECTION 2: PDF SUITE -->
-    <section class="studio-section" id="pdf-suite">
-        <div class="section-header-wrap">
-            <div>
-                <h2 class="section-heading">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--accent-pdf);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
-                    <span>PDF Suite</span>
-                </h2>
-                <p class="text-muted text-sm">Comprehensive client-side PDF document manipulation powered by pdf-lib and pdf.js.</p>
-            </div>
-            <a href="tools.html?tool=pdfmerge" class="btn btn-outline btn-sm">Launch PDF Studio →</a>
-        </div>
-
-        <div class="tools-grid">
-            <!-- Tool 1: PDF Merger -->
-            <a href="tools.html?tool=pdfmerge" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon pdf-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
-                        </div>
-                        <span class="badge badge-neutral">Multi-PDF</span>
-                    </div>
-                    <div class="tool-card-title">PDF Merger</div>
-                    <div class="tool-card-desc">Combine multiple PDF documents into a single file with custom page sequences and drag-and-drop ordering.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">Fast Assembly · Reorder</span>
-                    <span>Merge →</span>
-                </div>
-            </a>
-
-            <!-- Tool 2: PDF Compressor -->
-            <a href="tools.html?tool=pdfcompress" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon pdf-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-                        </div>
-                        <span class="badge badge-success">Optimized Size</span>
-                    </div>
-                    <div class="tool-card-title">PDF Compressor & Size Reducer</div>
-                    <div class="tool-card-desc">Reduce large PDF file sizes for emails and web portals using DPI downsampling and image stream optimization.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">100 / 150 / 200 DPI Profiles</span>
-                    <span>Compress →</span>
-                </div>
-            </a>
-
-            <!-- Tool 3: PDF Editor -->
-            <a href="tools.html?tool=pdfedit" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon pdf-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                        </div>
-                        <span class="badge badge-info">Annotate</span>
-                    </div>
-                    <div class="tool-card-title">PDF Editor & Annotator</div>
-                    <div class="tool-card-desc">Add diagonal watermarks, page numbers, text stamps, and draw signatures directly onto PDF pages with preview.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">Watermark · Numbers · Signature</span>
-                    <span>Edit →</span>
-                </div>
-            </a>
-
-            <!-- Tool 4: PDF Splitter -->
-            <a href="tools.html?tool=pdfsplit" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon pdf-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
-                        </div>
-                        <span class="badge badge-neutral">Thumbnail Grid</span>
-                    </div>
-                    <div class="tool-card-title">PDF Splitter & Page Extractor</div>
-                    <div class="tool-card-desc">Select pages visually to extract into a new PDF, delete specific pages, or split every page into separate files in a ZIP.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">Extract · Delete · Split ZIP</span>
-                    <span>Split →</span>
-                </div>
-            </a>
-
-            <!-- Tool 5: PDF to Images -->
-            <a href="tools.html?tool=pdftoimg" class="tool-card">
-                <div>
-                    <div class="tool-card-top">
-                        <div class="tool-card-icon pdf-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><circle cx="10" cy="13" r="1.5"/><polyline points="16 17 13 14 10 17"/></svg>
-                        </div>
-                        <span class="badge badge-info">Retina 300 DPI</span>
-                    </div>
-                    <div class="tool-card-title">PDF to Images Converter</div>
-                    <div class="tool-card-desc">Render each page of a PDF document into crisp PNG or JPEG images. Download individual pages or all pages as a ZIP.</div>
-                </div>
-                <div class="tool-card-footer">
-                    <span class="format-tags">PNG · JPEG · ZIP Export</span>
-                    <span>Export →</span>
-                </div>
-            </a>
-        </div>
-    </section>
-
-    <!-- SECTION 3: PRIVACY & ARCHITECTURE -->
-    <section class="studio-section" id="privacy">
-        <div class="section-header-wrap">
-            <div>
-                <h2 class="section-heading">Privacy & Technical Architecture</h2>
-                <p class="text-muted text-sm">How FileForge protects your files by avoiding cloud infrastructure entirely.</p>
-            </div>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 32px; overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.92rem;">
-                <thead>
-                    <tr style="border-bottom: 2px solid var(--border-strong); text-align: left;">
-                        <th style="padding: 12px 16px;">Dimension</th>
-                        <th style="padding: 12px 16px;">FileForge</th>
-                        <th style="padding: 12px 16px; color: var(--text-muted);">Standard Cloud Converters</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr style="border-bottom: 1px solid var(--border-subtle);">
-                        <td style="padding: 12px 16px; font-weight: 600;">Data Transit</td>
-                        <td style="padding: 12px 16px; color: var(--success); font-weight: 600;">None · Never leaves your browser memory</td>
-                        <td style="padding: 12px 16px; color: var(--text-muted);">Uploaded over HTTP to remote servers</td>
-                    </tr>
-                    <tr style="border-bottom: 1px solid var(--border-subtle);">
-                        <td style="padding: 12px 16px; font-weight: 600;">Cloud Storage</td>
-                        <td style="padding: 12px 16px; color: var(--success); font-weight: 600;">Zero bytes stored on any server</td>
-                        <td style="padding: 12px 16px; color: var(--text-muted);">Stored on cloud buckets until cron cleanup</td>
-                    </tr>
-                    <tr style="border-bottom: 1px solid var(--border-subtle);">
-                        <td style="padding: 12px 16px; font-weight: 600;">Execution Engine</td>
-                        <td style="padding: 12px 16px; color: var(--accent-primary); font-weight: 600;">HTML5 Canvas, FileReader, pdf-lib, pdf.js</td>
-                        <td style="padding: 12px 16px; color: var(--text-muted);">Server-side ImageMagick, Ghostscript</td>
-                    </tr>
-                    <tr style="border-bottom: 1px solid var(--border-subtle);">
-                        <td style="padding: 12px 16px; font-weight: 600;">Telemetry & Tracking</td>
-                        <td style="padding: 12px 16px; color: var(--success); font-weight: 600;">Zero trackers, zero analytics, zero cookies</td>
-                        <td style="padding: 12px 16px; color: var(--text-muted);">Google Analytics, Meta Pixel, AdSense</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 12px 16px; font-weight: 600;">Memory Management</td>
-                        <td style="padding: 12px 16px; color: var(--success); font-weight: 600;">Immediate URL.revokeObjectURL on blobs</td>
-                        <td style="padding: 12px 16px; color: var(--text-muted);">N/A</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer style="border-top: 1px solid var(--border-subtle); padding: 40px 24px; background: var(--bg-surface); text-align: center; font-size: 0.85rem; color: var(--text-muted);">
-        <div style="max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-            <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-main);">
-                <span class="brand-icon" style="width: 22px; height: 22px; font-size: 0.75rem;">F</span>
-                <span>FileForge</span>
-            </div>
-            <div>MIT License © 2026 Anfaal · Built for privacy and speed.</div>
-            <div style="display: flex; gap: 16px;">
-                <a href="tools.html?tool=converter">Image Tools</a>
-                <a href="tools.html?tool=pdfmerge">PDF Tools</a>
-                <a href="https://github.com/anfaalresearch/FileForge" target="_blank" rel="noopener">GitHub</a>
-            </div>
-        </div>
+        </section>
+        <section id="how" aria-labelledby="how-title">
+            <h2 id="how-title">How it works</h2>
+            <ol>
+                <li><h3>Choose your files</h3><p>Drop images or PDFs on this page to see which tools you can use.</p></li>
+                <li><h3>Make your changes</h3><p>Set the format, size or page order. FileForge processes your files on your device.</p></li>
+                <li><h3>Download a copy</h3><p>Save the result to your device. Your original files stay untouched.</p></li>
+            </ol>
+        </section>
+    </main>
+    <footer>
+        <a class="nav-brand" href="index.html"><img src="assets/mark.svg" width="33" height="33" alt="">FileForge</a>
+        <span>© 2026 Anfaal</span>
+        <a href="https://github.com/anfaalresearch/FileForge">GitHub <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg></a>
     </footer>
-
-    <!-- Utilities for transfer & formatting -->
+    <div class="drop-overlay" aria-hidden="true">Drop images or PDFs here</div>
+    <dialog id="quickDropActionCard" aria-labelledby="actionTitle">
+        <button id="quickDropCancel" class="btn-icon" aria-label="Clear selection">✕</button>
+        <h2 id="actionTitle">Choose a tool</h2>
+        <p id="quickDropFileName"></p>
+        <div id="quickDropActions"></div>
+        <p class="transfer-note" role="status">Your files stay on this device.</p>
+    </dialog>
     <script src="js/utils.js"></script>
-
-    <script>
-        // Landing page quick dropzone routing
-        const dropZone = document.getElementById('quickDropZone');
-        const fileInput = document.getElementById('quickFileInput');
-        const html = document.documentElement;
-        const themeToggle = document.getElementById('themeToggle');
-
-        // Theme toggle - Default pure white light theme
-        function initTheme() {
-            let theme = localStorage.getItem('ff-theme-v2');
-            if (!theme) {
-                theme = 'light';
-                localStorage.setItem('ff-theme-v2', 'light');
-                localStorage.removeItem('ff-theme');
-            }
-            html.setAttribute('data-theme', theme);
-        }
-        if (themeToggle) {
-            themeToggle.addEventListener('click', () => {
-                const current = html.getAttribute('data-theme');
-                const next = current === 'dark' ? 'light' : 'dark';
-                html.setAttribute('data-theme', next);
-                localStorage.setItem('ff-theme-v2', next);
-            });
-        }
-        initTheme();
-
-        // Dropzone interactions
-        if (dropZone && fileInput) {
-            dropZone.addEventListener('click', (e) => {
-                // Don't trigger file picker if clicking action buttons or cancel
-                if (e.target.closest('button')) return;
-                fileInput.click();
-            });
-            dropZone.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                dropZone.classList.add('drag-over');
-            });
-            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-            dropZone.addEventListener('drop', (e) => {
-                e.preventDefault();
-                dropZone.classList.remove('drag-over');
-                const files = e.dataTransfer.files;
-                if (files && files.length > 0) handleDroppedFile(files[0]);
-            });
-            fileInput.addEventListener('change', (e) => {
-                if (e.target.files && e.target.files.length > 0) handleDroppedFile(e.target.files[0]);
-            });
-        }
-
-        let currentUploadedFile = null;
-
-        function handleDroppedFile(file) {
-            if (!file) return;
-            currentUploadedFile = file;
-
-            const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-            const initialView = document.getElementById('quickDropInitial');
-            const actionCard = document.getElementById('quickDropActionCard');
-            const nameEl = document.getElementById('quickDropFileName');
-            const sizeEl = document.getElementById('quickDropFileSize');
-            const actionsEl = document.getElementById('quickDropActions');
-
-            nameEl.textContent = file.name;
-            sizeEl.textContent = window.FF ? FF.formatFileSize(file.size) : (Math.round(file.size / 1024) + ' KB');
-
-            actionsEl.innerHTML = '';
-
-            if (isPdf) {
-                const pdfActions = [
-                    { id: 'pdfcompress', label: '⚡ Compress PDF', primary: true, isPdf: true },
-                    { id: 'pdfmerge', label: 'Merge PDF', isPdf: true },
-                    { id: 'pdfedit', label: 'Edit & Sign', isPdf: true },
-                    { id: 'pdfsplit', label: 'Split Pages', isPdf: true },
-                    { id: 'pdftoimg', label: 'Convert to Images', isPdf: true },
-                ];
-                pdfActions.forEach(act => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = act.primary ? 'btn btn-pdf btn-sm' : 'btn btn-outline btn-sm';
-                    btn.textContent = act.label;
-                    btn.onclick = async (e) => {
-                        e.stopPropagation();
-                        btn.textContent = 'Opening Studio...';
-                        btn.disabled = true;
-                        if (window.FF && FF.storePendingFile) {
-                            await FF.storePendingFile(file, act.id);
-                        }
-                        window.location.href = 'tools.html?tool=' + act.id;
-                    };
-                    actionsEl.appendChild(btn);
-                });
-            } else {
-                const imgActions = [
-                    { id: 'converter', label: '⚡ Convert Format', primary: true },
-                    { id: 'resizer', label: 'Resize (215×100 etc.)' },
-                    { id: 'compressor', label: 'Compress Image' },
-                    { id: 'reducer', label: 'Reduce to Target Size' },
-                    { id: 'cropper', label: 'Crop & Rotate' },
-                    { id: 'imagepdf', label: 'Convert to PDF' },
-                ];
-                imgActions.forEach(act => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = act.primary ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
-                    btn.textContent = act.label;
-                    btn.onclick = async (e) => {
-                        e.stopPropagation();
-                        btn.textContent = 'Opening Studio...';
-                        btn.disabled = true;
-                        if (window.FF && FF.storePendingFile) {
-                            await FF.storePendingFile(file, act.id);
-                        }
-                        window.location.href = 'tools.html?tool=' + act.id;
-                    };
-                    actionsEl.appendChild(btn);
-                });
-            }
-
-            initialView.classList.add('hidden');
-            actionCard.classList.remove('hidden');
-        }
-
-        const cancelBtn = document.getElementById('quickDropCancel');
-        if (cancelBtn) {
-            cancelBtn.onclick = (e) => {
-                e.stopPropagation();
-                currentUploadedFile = null;
-                fileInput.value = '';
-                document.getElementById('quickDropActionCard').classList.add('hidden');
-                document.getElementById('quickDropInitial').classList.remove('hidden');
-            };
-        }
-    </script>
+    <script src="js/home.js"></script>
 </body>
-
 </html>

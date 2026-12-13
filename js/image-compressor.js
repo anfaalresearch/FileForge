@@ -39,13 +39,17 @@
     let resultBlob = null;
 
     FF.setupDropZone(upload, fileInput, handleFile);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('compressor', handleFile);
 
     if (qualitySlider && qualityValue) {
         qualitySlider.addEventListener('input', () => {
             qualityValue.textContent = qualitySlider.value + '%';
         });
     }
+
+    function syncQuality() {
+        qualitySlider.closest('.form-group').hidden = formatSelect.value === 'image/png';
+    }
+    formatSelect.addEventListener('change', syncQuality);
 
     if (removeBtn) removeBtn.addEventListener('click', resetTool);
     if (resetBtn) resetBtn.addEventListener('click', resetTool);
@@ -54,8 +58,7 @@
     if (downloadBtn) {
         downloadBtn.addEventListener('click', () => {
             if (!resultBlob || !currentFile) return;
-            const chosenMime = formatSelect ? formatSelect.value : 'image/jpeg';
-            const ext = FF.mimeToExt(chosenMime);
+            const ext = FF.mimeToExt(resultBlob.type);
             const base = currentFile.name.replace(/\.[^/.]+$/, '');
             const newName = `${base}-min.${ext}`;
             FF.downloadBlob(resultBlob, newName);
@@ -81,17 +84,9 @@
             const url = URL.createObjectURL(file);
             preview.src = url;
 
-            // Smart format selection
-            if (formatSelect) {
-                if (file.type === 'image/png') {
-                    formatSelect.value = 'image/webp'; // WebP preserves alpha and compresses heavily
-                } else if (file.type === 'image/webp') {
-                    formatSelect.value = 'image/webp';
-                } else {
-                    formatSelect.value = 'image/jpeg';
-                }
-            }
-
+            const supportsAlpha = ['image/png', 'image/webp'].includes(file.type);
+            formatSelect.value = supportsAlpha && FF.canEncodeWebP ? 'image/webp' : 'image/jpeg';
+            syncQuality();
             FF.hide(upload);
             FF.show(fileCard);
             FF.show(controls);
@@ -130,13 +125,7 @@
 
             ctx.drawImage(loadedImage, 0, 0);
 
-            const blob = await new Promise((resolve, reject) => {
-                canvas.toBlob((b) => {
-                    if (b) resolve(b);
-                    else reject(new Error('Compression encoding failed.'));
-                }, outputMime, quality);
-            });
-
+            const blob = await FF.encode(canvas, outputMime, quality);
             resultBlob = blob;
 
             FF.hide(processing);
@@ -180,6 +169,9 @@
         FF.hide(result);
         FF.show(upload);
 
-        if (preview && preview.src) URL.revokeObjectURL(preview.src);
+        for (const image of [preview, origImg, compImg]) {
+            if (image.src) URL.revokeObjectURL(image.src);
+            image.removeAttribute('src');
+        }
     }
 })();
