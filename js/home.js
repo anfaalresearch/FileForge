@@ -1,6 +1,41 @@
 (() => {
     'use strict';
 
+    const nav = document.querySelector('.home-nav');
+    const backTop = document.querySelector('.back-top');
+    const ring = backTop.querySelector('circle');
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    let scheduled = false;
+    function updateScroll() {
+        scheduled = false;
+        const y = Math.max(0, window.scrollY);
+        const distance = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+        nav.classList.toggle('scrolled', y > 36);
+        backTop.classList.toggle('visible', y > Math.min(480, innerHeight * 0.55));
+        ring.style.strokeDashoffset = 100 - Math.min(100, 100 * y / distance);
+    }
+    function scheduleScroll() {
+        if (!scheduled) requestAnimationFrame(updateScroll);
+        scheduled = true;
+    }
+    window.addEventListener('scroll', scheduleScroll, { passive: true });
+    window.addEventListener('resize', scheduleScroll);
+    window.addEventListener('pageshow', scheduleScroll);
+    if ('ResizeObserver' in window) new ResizeObserver(scheduleScroll).observe(document.body);
+    updateScroll();
+
+    // Content stays visible with scripting or motion turned off.
+    if (motion.matches && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                entry.target.classList.add('revealed');
+                observer.unobserve(entry.target);
+            }
+        }, { rootMargin: '0px 0px 12px' });
+        document.querySelectorAll('.section-heading, .tool-card, #how h2, #how li').forEach(item => observer.observe(item));
+    }
+
     const compare = document.getElementById('compare');
     function updateComparison() {
         compare.parentElement.style.setProperty('--position', compare.value + '%');

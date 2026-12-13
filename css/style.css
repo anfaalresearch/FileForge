@@ -275,9 +275,11 @@ button, input, select, textarea {
 .btn-primary { --top: #3869ed; --bottom: #254ecb; --edge: #16359e; }
 .btn-pdf { --top: #e4475c; --bottom: #b91c38; --edge: #88122a; }
 
-:is(.btn-key, .btn-primary, .btn-pdf):enabled:hover, a.btn-key:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.1);
+@media (hover: hover) and (pointer: fine) {
+  :is(.btn-key, .btn-primary, .btn-pdf):enabled:hover, a.btn-key:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+  }
 }
 
 :is(.btn-key, .btn-primary, .btn-pdf):enabled:active, a.btn-key:active {
@@ -468,8 +470,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  :is(.btn-key, .btn-primary, .btn-pdf) { transform: none !important; }
   *, *::before, *::after {
     transition-duration: 0s !important;
     animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
   }
 }
