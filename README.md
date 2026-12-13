@@ -1,166 +1,85 @@
-<div align="center">
+# FileForge
 
-# ⚡ FileForge
+Convert images, shrink files, and edit PDFs in your browser. All 12 tools process files on your device. You can use them without an account.
 
-**High-performance, privacy-first Image & PDF Studio in your browser.**  
-**No server uploads. No accounts. Zero tracking.**
+**[Open FileForge](https://anfaalresearch.github.io/FileForge/)** · [Go straight to the Studio](https://anfaalresearch.github.io/FileForge/tools.html) · [Run locally](#run-locally) · [Browser tests](#browser-tests)
 
-[🌐 **Launch Live Studio**](https://anfaalresearch.github.io/FileForge/)
+[![FileForge home page with image and PDF tools around a draggable compression preview](assets/fileforge-preview.jpg)](https://anfaalresearch.github.io/FileForge/)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-2563eb.svg)](#-license)
-[![Zero Backend](https://img.shields.io/badge/Backend-None-10b981)](#-privacy--architecture)
-[![Client-Side PDF](https://img.shields.io/badge/PDF_Engine-pdf--lib_%2B_pdf.js-e11d48)](#-pdf-suite)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-3b82f6.svg)](https://github.com/anfaalresearch/FileForge/pulls)
+Drop images or PDFs on the home page to see compatible tools. For a batch, choose images together or PDFs together. You can also open a tool below, choose your files there, and download the result as a new copy.
 
-</div>
+The home page slider compares two encodings of the same photograph. Drag the divider or use the arrow keys. The theme button switches between dark and light mode and remembers your preference when local storage is available.
 
----
+## Image tools
 
-## 📖 Table of Contents
+| Tool | What you can do |
+| --- | --- |
+| [Image Converter](https://anfaalresearch.github.io/FileForge/tools.html?tool=converter) | Convert one image or a batch to PNG, JPEG, WebP where supported, 24-bit BMP, 32 × 32 ICO, or SVG with an embedded image. Download batches as ZIP files. |
+| [Image Resizer](https://anfaalresearch.github.io/FileForge/tools.html?tool=resizer) | Set exact dimensions, lock an aspect ratio, or scale from 10% to 300%. |
+| [Image Compressor](https://anfaalresearch.github.io/FileForge/tools.html?tool=compressor) | Adjust JPEG or WebP quality, or choose lossless PNG. Compare the result and file size with the original. |
+| [Image Size Reducer](https://anfaalresearch.github.io/FileForge/tools.html?tool=reducer) | Set a limit in KB or MB. FileForge adjusts quality and, when necessary, dimensions to fit. |
+| [Image Cropper](https://anfaalresearch.github.io/FileForge/tools.html?tool=cropper) | Drag a freeform frame, choose a fixed aspect ratio, zoom, or rotate in 90° increments. |
+| [Image to PDF](https://anfaalresearch.github.io/FileForge/tools.html?tool=imagepdf) | Arrange photos into a PDF and choose page size, orientation, and margins. |
+| [File Info & EXIF](https://anfaalresearch.github.io/FileForge/tools.html?tool=fileinfo) | Check file details and image dimensions. Re-encode a photo as PNG or JPEG to discard its original metadata. |
 
-- [Overview](#-overview)
-- [Image Suite](#-image-suite)
-- [PDF Suite](#-pdf-suite)
-- [Privacy & Architecture](#-privacy--architecture)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-- [Browser Support](#-browser-support)
-- [Browser tests](#browser-tests)
-- [License](#-license)
+Input formats depend on the browser. Animated images generally export as a single frame. Converting a photo to SVG embeds the image inside an SVG file without tracing it into vector paths.
 
----
+## PDF tools
 
-## 🔍 Overview
+| Tool | What you can do |
+| --- | --- |
+| [PDF Merger](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdfmerge) | Check page counts, reorder documents, and combine them into one PDF. |
+| [PDF Compressor](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdfcompress) | Preserve text and graphics or reduce selected scans to 72, 100, or 150 DPI. Pages outside the selected range stay in order. |
+| [PDF Editor](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdfedit) | Add watermarks, page numbers, text, and a hand-drawn signature. |
+| [PDF Splitter](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdfsplit) | Select pages by thumbnail or range. Extract or remove pages, or save every page as a separate PDF in a ZIP file. |
+| [PDF to Images](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdftoimg) | Export individual pages or a ZIP of PNG or JPEG images at 150, 200, or 300 DPI. |
 
-**FileForge** runs twelve image and PDF tools in your browser. Drop files on the home page to see compatible actions, or open the Studio to browse tools by name or category. Drag the slider in the featured compressor to compare two different encodings of the same photo.
+**Keep the original PDF** if you need interactive features or signatures. Reducing scan resolution turns selected pages into images, flattening searchable text, forms, and links.
 
-The interface defaults to dark mode. The theme button switches between dark and light and remembers your choice when local storage is available.
+## Privacy and network access
 
----
+FileForge has no upload endpoint or analytics script. The home page passes selected files to the Studio using a one-time IndexedDB record. The Studio reads and deletes it on arrival. If navigation is interrupted, the record expires after two minutes and is removed on the next Studio visit or transfer. Opening a file directly in a tool skips this handoff.
 
-## 🖼️ Image Suite
+The app serves its fonts and sample photos locally. PDF and ZIP operations load [pdf-lib 1.17.1](https://pdf-lib.js.org/) and [JSZip 3.10.1](https://stuk.github.io/jszip/) from cdnjs and [PDF.js 4.10.38](https://mozilla.github.io/pdf.js/) from jsDelivr as needed. These features may require a network connection. Large images and high-resolution PDF pages are limited by available device memory.
 
-| Tool | Core Features & Capabilities | Supported Formats |
-|---|---|---|
-| **Image Converter** | Convert browser-readable images individually or in batches. Save as PNG, JPEG, WebP where supported, 24-bit BMP, 32 × 32 ICO, or SVG with an embedded image. Animated inputs generally export a single frame. | Inputs include PNG · JPG · WebP · GIF · BMP · ICO · SVG |
-| **Image Resizer** | Set custom changeable pixel dimensions (e.g. `215 × 100`), lock/unlock aspect ratio, scale by percentage (10%–300%), and standard/social presets. | All browser-supported images |
-| **Image Compressor** | Adjust JPEG or WebP quality or use lossless PNG. Compare the resulting image and file size with the original. | PNG · JPG · WEBP |
-| **Image Size Reducer** | Set a size limit in KB or MB. The reducer searches quality settings and scales the image down as needed. | PNG · JPG · WEBP |
-| **Image Cropper** | Interactive canvas cropping with presets (1:1, 16:9, 4:3, 9:16, 215:100), 90° rotation, and zoom. | All browser-supported images |
-| **Image to PDF** | Compile multiple images into a single PDF with custom page orientation (portrait/landscape/auto), paper sizes (A4/Letter/Fit), and margins. | Images → PDF |
-| **Metadata & EXIF Cleaner** | Check dimensions, size, type and modification date. Re-encode a decoded image as PNG or JPEG to discard the original metadata. | All image types |
+## Run locally
 
----
+The static site uses HTML, CSS, and JavaScript with no build step. Serve both pages from the same origin with Python 3.
 
-## 📄 PDF Suite
-
-| Tool | Core Features & Capabilities | Engine |
-|---|---|---|
-| **PDF Merger** | Combine multiple PDF documents into a single document with move-up and move-down controls and individual page counts. | `pdf-lib` |
-| **PDF Compressor & Reducer** | Preserve text and graphics or rasterize selected scans at 72, 100 or 150 DPI. Unselected pages remain in order. Rasterization flattens text, forms and links on the processed pages. Keep the original PDF for interactive features and signatures. | `pdf.js` + `pdf-lib` |
-| **PDF Editor & Annotator** | Stamp diagonal/horizontal watermarks, insert page numbering ("Page X of Y"), add custom text annotations, and draw/place electronic signatures. | `pdf-lib` + Canvas |
-| **PDF Splitter & Extractor** | Interactive page thumbnail grid: extract selected pages to a new PDF, delete unwanted pages, or split all pages into separate PDFs in a ZIP archive. | `pdf.js` + `pdf-lib` + `JSZip` |
-| **PDF to Images** | Convert every page of a PDF document into high-resolution PNG or JPEG images (150/200/300 DPI retina) with single or bulk ZIP downloads. | `pdf.js` + `JSZip` |
-
----
-
-## 🔒 Privacy & Architecture
-
-FileForge processes file contents on the device. There is no upload endpoint, account requirement or analytics script. The application loads code from the CDNs listed below on demand, so PDF and ZIP operations may need a network connection.
-
-Selecting files on the home page uses a one-time IndexedDB transfer. The Studio consumes and deletes the record on arrival. If navigation is interrupted, the transfer expires after two minutes and is removed on the next Studio visit or transfer. Opening files directly in a tool skips this step.
-
----
-
-## 🛠 Tech Stack
-
-| Component | Technology |
-|---|---|
-| Interface | Semantic HTML5, CSS3 Custom Properties (Dark/Light modes), self-hosted Inter and system monospace fonts |
-| Scripting | Vanilla JavaScript ES2020+ (Modular IIFE patterns, Web Workers, Canvas API) |
-| PDF Generation & Manipulation | [pdf-lib 1.17.1](https://pdf-lib.js.org/) via cdnjs |
-| PDF Page Rendering | [pdf.js 4.10.38](https://mozilla.github.io/pdf.js/) via jsDelivr |
-| Archive Packaging | [JSZip 3.10.1](https://stuk.github.io/jszip/) via cdnjs |
-| Routing | URL `?tool=` query parameter with `history.pushState` |
-
----
-
-## 📁 Project Structure
-
-```
-FileForge/
-├── index.html              # Clean product landing page & universal dropzone
-├── tools.html              # Unified Studio workspace with sidebar navigation
-├── assets/                 # Brand mark, Inter and compression samples
-├── tests/studio.mjs        # Browser integration checks
-├── README.md
-│
-├── css/
-│   ├── style.css           # Shared styles and buttons
-│   ├── home.css            # Landing page and comparison slider
-│   ├── studio.css          # Studio controls and tool panels
-│   └── responsive.css      # Responsive breakpoints (desktop, tablet, mobile)
-│
-└── js/
-    ├── utils.js            # Shared helpers, encoders and file transfer
-    ├── home.js             # File chooser, comparison and categories
-    ├── theme.js            # Shared theme preference
-    ├── studio.js           # On-demand libraries and drop zones
-    ├── app.js              # Studio navigation, search and filters
-    │
-    ├── image-converter.js  # Format conversion (PNG, JPG, WEBP, ICO, SVG, BMP)
-    ├── image-resizer.js    # Custom dimensions (215x100), aspect lock, presets
-    ├── image-compressor.js # Visual quality slider & before/after compare
-    ├── file-reducer.js     # Target file size compressor (KB/MB)
-    ├── image-cropper.js    # Canvas crop, custom ratio, rotation, zoom
-    ├── image-pdf.js        # Multi-image to PDF compilation
-    ├── file-info.js        # Metadata inspection & EXIF privacy scrubber
-    │
-    ├── pdf-merger.js       # Combine multiple PDF documents
-    ├── pdf-compressor.js   # Client-side PDF page downsampling & size reducer
-    ├── pdf-editor.js       # Watermarking, numbering, text, & signature pad
-    ├── pdf-splitter.js     # Page extraction, page deletion, & split to ZIP
-    └── pdf-to-image.js     # PDF page rasterizer (PNG/JPEG) & ZIP export
-```
-
----
-
-## 🚀 Getting Started
-
-The static site has no build step. Start a local server from the repository root for a consistent origin across pages.
-
-```bash
+```sh
 git clone https://github.com/anfaalresearch/FileForge.git
 cd FileForge
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open [FileForge locally](http://127.0.0.1:8080/). The application also supports direct links such as [PDF Merger](http://127.0.0.1:8080/tools.html?tool=pdfmerge).
-
-## 🌐 Browser Support
-
-Use a current browser with Canvas, IndexedDB, native dialogs, JavaScript modules and Web Workers. Available image formats depend on the browser. Large images and high-resolution PDF pages are limited by available device memory.
+Open [the local home page](http://127.0.0.1:8080/) or [the local Studio](http://127.0.0.1:8080/tools.html). Use a current browser with Canvas, IndexedDB, native dialogs, JavaScript modules, and Web Workers.
 
 ## Browser tests
 
-The optional integration suite uses Node.js, Playwright and local fixtures. With the server running, run these commands in a second terminal from the repository root. The default target is installed Google Chrome.
+Keep the local server running. In a second terminal at the repository root, use Node.js and npm to install the optional test dependencies and run the suite with installed Google Chrome.
 
-```bash
+```sh
 npm install --no-save --no-package-lock playwright pdf-lib jszip
 node tests/studio.mjs
 ```
 
-Set the `SITE` environment variable to use another origin, including a trailing slash. To run WebKit, install it with `npx playwright install webkit` and run `BROWSER=webkit node tests/studio.mjs`. PDF and ZIP checks require access to the CDNs above.
+For WebKit, run the following commands in a POSIX shell.
 
-The suite covers page navigation, filtering, local file transfer, downloads across all twelve tools, and PDF page order after selective compression.
+```sh
+npx playwright install webkit
+BROWSER=webkit node tests/studio.mjs
+```
 
-See [third-party credits](THIRD_PARTY.md) for the 21st.dev component adaptations and font license.
+Set `SITE` to test a different base URL, including the trailing slash. The tests generate local fixtures and check navigation, file transfers, downloads from all 12 tools, and page order after selective PDF compression. PDF and ZIP tests require access to the CDNs above.
 
----
+## Project structure
 
-## 📄 License
+- [index.html](index.html) and [tools.html](tools.html) contain the home page and Studio.
+- [css/](css/) holds shared styles, the home page, the Studio, and responsive layouts.
+- [js/](js/) contains the tool implementations, navigation, file handling, and on-demand library loading.
+- [assets/](assets/) contains the brand mark, Inter font, preview, and sample photos.
+- [tests/studio.mjs](tests/studio.mjs) runs the browser integration suite.
 
-MIT © 2026 Anfaal
+## License
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software.
+[MIT © 2026 Anfaal](LICENSE) · [Component and font credits](THIRD_PARTY.md)
