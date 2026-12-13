@@ -1,11 +1,4 @@
-/* ==========================================================================
-   FileForge — PDF Compressor & Size Reducer
-   Smart dual-engine compression:
-   1. Smart Vector & Stream Optimizer (Lossless text, fast, prevents ballooning)
-   2. Scanned / Photo Downsampling (DPI & quality reduction with page ranges)
-   Includes size protection guarantee to prevent generating larger files.
-   ========================================================================== */
-
+// PDF compression with text-preserving, target size and manual scan modes.
 (function () {
     'use strict';
 
@@ -41,7 +34,7 @@
     const compSizeEl = $('#pdfCompressCompSize');
     const reductionBadge = $('#pdfCompressReduction');
     const downloadBtn = $('#pdfCompressDownload');
-    const resetBtn = $('#pdfCompressReset');
+    const picker = FF.sizePicker('pdfCompress', syncMode);
 
     let currentFile = null;
     let source = null;
@@ -51,26 +44,25 @@
 
     FF.setupDropZone(upload, fileInput, handleFile);
 
-    if (modeSelect) {
-        modeSelect.addEventListener('change', () => {
-            const isScanned = modeSelect.value === 'scanned';
-            if (scannedControls) {
-                if (isScanned) FF.show(scannedControls);
-                else FF.hide(scannedControls);
-            }
-            if (modeHelp) {
-                modeHelp.textContent = isScanned
-                    ? 'Turns the selected pages into images. Text on those pages will no longer be searchable.'
-                    : 'Preserves text clarity, vector graphics, and fonts while compressing cross-references and stream objects.';
-            }
-        });
+    function syncMode() {
+        const mode = modeSelect.value;
+        scannedControls.classList.toggle('hidden', mode !== 'scanned');
+        $('#pdfCompressTarget').hidden = mode !== 'target';
+        compressBtn.disabled = mode === 'target' && !picker.bytes;
+        modeHelp.textContent = {
+            scanned: 'Selected pages become images. Text, links and forms on those pages are flattened.',
+            vector: 'Preserves text, fonts and graphics while optimizing the PDF structure.',
+            target: 'Tries to preserve text first. If needed, all pages become images, losing searchable text, links and forms. Small limits can reduce readability.',
+        }[mode];
     }
 
-    if (qualitySlider && qualityVal) {
-        qualitySlider.addEventListener('input', () => {
-            qualityVal.textContent = qualitySlider.value + '%';
-        });
+    modeSelect.addEventListener('change', syncMode);
+    function syncQuality() {
+        qualityVal.textContent = qualitySlider.value + '%';
+        FF.paintSlider(qualitySlider);
     }
+    qualitySlider.addEventListener('input', syncQuality);
+    syncQuality();
 
     if (cancelBtn) {
         cancelBtn.addEventListener('click', () => {
@@ -81,7 +73,12 @@
     }
 
     if (removeBtn) removeBtn.addEventListener('click', resetTool);
-    if (resetBtn) resetBtn.addEventListener('click', resetTool);
+    $('#pdfCompressAdjust').addEventListener('click', () => {
+        compressedPdfBlob = null;
+        FF.hide(result);
+        FF.show(controls);
+        modeSelect.focus({ preventScroll: true });
+    });
     if (compressBtn) compressBtn.addEventListener('click', runCompression);
 
     if (downloadBtn) {
@@ -109,10 +106,8 @@
             fileSize.textContent = FF.formatFileSize(file.size);
             if (pageCountEl) pageCountEl.textContent = `${count} Page${count > 1 ? 's' : ''}`;
 
-            if (modeSelect) {
-                modeSelect.value = 'vector';
-                modeSelect.dispatchEvent(new Event('change'));
-            }
+            modeSelect.value = 'vector';
+            picker.init(file.size);
 
             FF.hide(upload);
             FF.show(fileCard);
@@ -138,21 +133,25 @@
         FF.hide(controls);
         FF.show(processing);
 
-        const mode = modeSelect ? modeSelect.value : 'vector';
-
+        const mode = modeSelect.value;
         try {
-            if (mode === 'vector') {
-                if (progressText) progressText.textContent = 'Optimizing PDF streams and object tables...';
-                if (progressFill) progressFill.style.width = '50%';
-
-                const vectorBlob = await compressVectorStreams();
-                if (progressFill) progressFill.style.width = '100%';
-
-                evaluateResult(vectorBlob, 'vector');
-            } else {
-                // Scanned / Downsample Mode
+            if (mode === 'scanned') {
                 await compressScannedPages();
+                return;
             }
+            const limit = mode === 'target' ? picker.bytes : null;
+            if (limit && currentFile.size <= limit) {
+                evaluateResult(currentFile, 'original');
+                return;
+            }
+            progressText.textContent = 'Optimizing the PDF structure…';
+            const vectorBlob = await compressVectorStreams();
+            if (isCancelled) return;
+            if (!limit || vectorBlob.size <= limit) {
+                evaluateResult(vectorBlob, 'vector');
+                return;
+            }
+            await compressScannedPages(limit);
         } catch (err) {
             FF.hide(processing);
             FF.show(controls);
@@ -178,20 +177,20 @@
         return new Blob([compressedBytes], { type: 'application/pdf' });
     }
 
-    // Engine 2: Scanned Document Raster Downsampling
-    async function compressScannedPages() {
+    // The document has its own page, image and cross-reference overhead.
+    // Reserve room for it, share any savings with later pages, then verify
+    // the complete serialized PDF before offering a download.
+    async function compressScannedPages(limit) {
         const totalPages = source.getPageCount();
-        const pages = parsePageRange(rangeInput.value.trim(), totalPages);
-        const scale = { low: 72, balanced: 100, high: 150 }[profileSelect.value] / 72;
+        const pages = parsePageRange(limit ? '' : rangeInput.value.trim(), totalPages);
+        const dpi = limit ? 150 : { low: 72, balanced: 100, high: 150 }[profileSelect.value];
+        const tooSmall = 'This PDF needs a larger size limit. Increase the target and try again.';
+        let remaining = limit ? limit - 1000 - 700 * totalPages : null;
+        if (limit && remaining < 600 * totalPages) throw new Error(tooSmall);
+
         progressText.textContent = 'Preparing pages…';
         if (!pdfDoc) pdfDoc = await FF.openPdf(await currentFile.arrayBuffer());
-
-        const quality = (parseInt(qualitySlider ? qualitySlider.value : '65', 10) || 65) / 100;
-
         const newPdfDoc = await PDFLib.PDFDocument.create();
-
-        // Keep all unselected pages, including their original text and graphics.
-        // Copy them together so shared resources are embedded only once.
         const untouched = source.getPageIndices().filter(index => !pages.has(index + 1));
         const copies = await newPdfDoc.copyPages(source, untouched);
         let nextCopy = 0;
@@ -202,56 +201,42 @@
                 continue;
             }
             progressText.textContent = `Optimizing page ${pageNum} of ${totalPages}…`;
-            progressFill.style.width = Math.round(pageNum / totalPages * 100) + '%';
+            progressFill.style.width = Math.round((pageNum - 1) / totalPages * 100) + '%';
 
             const page = await pdfDoc.getPage(pageNum);
-            const viewport = page.getViewport({ scale });
-
             const canvas = document.createElement('canvas');
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
-            const ctx = canvas.getContext('2d');
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            await page.render({ canvasContext: ctx, viewport }).promise;
-
-            const jpgBlob = await FF.encode(canvas, 'image/jpeg', quality);
-            canvas.width = 0;
-            page.cleanup();
-            const jpgBuffer = await FF.readFileAsArrayBuffer(jpgBlob);
-            const jpgImage = await newPdfDoc.embedJpg(jpgBuffer);
-
-            const origViewport = page.getViewport({ scale: 1.0 });
-            const newPage = newPdfDoc.addPage([origViewport.width, origViewport.height]);
-            newPage.drawImage(jpgImage, {
-                x: 0,
-                y: 0,
-                width: origViewport.width,
-                height: origViewport.height,
-            });
-        }
-
-        if (isCancelled) return;
-
-        const bytes = await newPdfDoc.save({ useObjectStreams: true });
-        const scannedBlob = new Blob([bytes], { type: 'application/pdf' });
-
-        if (isCancelled) return;
-        if (scannedBlob.size >= currentFile.size) {
-            if (progressText) progressText.textContent = 'Trying lossless compression…';
-            const vectorFallback = await compressVectorStreams();
-
-            if (vectorFallback.size < scannedBlob.size) {
-                evaluateResult(vectorFallback, 'fallback');
-                return;
+            try {
+                const { width, height } = page.getViewport({ scale: 1 });
+                const scale = Math.min(dpi / 72, Math.sqrt(12e6 / (width * height)), 8192 / Math.max(width, height));
+                const viewport = page.getViewport({ scale });
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport, background: '#fff' }).promise;
+                if (isCancelled) return;
+                const budget = limit ? Math.floor(remaining / (totalPages - pageNum + 1)) : null;
+                const jpg = limit
+                    ? (await FF.compressImage(canvas, 'image/jpeg', { limit: budget, cancelled: () => isCancelled })).blob
+                    : await FF.encode(canvas, 'image/jpeg', qualitySlider.valueAsNumber / 100);
+                if (limit) remaining -= jpg.size;
+                const image = await newPdfDoc.embedJpg(await jpg.arrayBuffer());
+                newPdfDoc.addPage([width, height]).drawImage(image, { width, height });
+            } finally {
+                canvas.width = 0;
+                page.cleanup();
             }
         }
 
-        evaluateResult(scannedBlob, 'scanned');
+        if (isCancelled) return;
+        const bytes = await newPdfDoc.save({ useObjectStreams: true });
+        if (isCancelled) return;
+        const scannedBlob = new Blob([bytes], { type: 'application/pdf' });
+        if (limit && scannedBlob.size > limit) throw new Error(tooSmall);
+        if (scannedBlob.size >= currentFile.size) {
+            progressText.textContent = 'Trying lossless compression…';
+            evaluateResult(await compressVectorStreams(), 'fallback');
+        } else {
+            evaluateResult(scannedBlob, limit ? 'target' : 'scanned');
+        }
     }
 
     function evaluateResult(blob, engineUsed) {
@@ -268,12 +253,14 @@
         const pct = Math.round((savedBytes / currentFile.size) * 100);
 
         if (savedBytes > 0) {
-            // Legitimate size reduction!
             if (resultTitle) resultTitle.textContent = 'PDF Compressed Successfully!';
             if (resultMsg) {
-                resultMsg.textContent = engineUsed === 'fallback'
-                    ? 'Preserving text and graphics produced a smaller PDF than downsampling.'
-                    : 'Your document size was reduced while maintaining layout and readability.';
+                resultMsg.textContent = {
+                    fallback: 'Preserving text and graphics produced a smaller PDF than downsampling.',
+                    vector: 'Text and graphics were preserved.',
+                    target: 'All pages were converted to images to fit your limit. Check readability before sharing.',
+                    scanned: 'Selected pages were converted to images. Check readability before sharing.',
+                }[engineUsed];
             }
             if (reductionBadge) {
                 reductionBadge.textContent = `Reduced by ${pct}% (Saved ${FF.formatFileSize(savedBytes)})`;
@@ -281,9 +268,9 @@
             }
             FF.toast(`Reduced by ${pct}% (${FF.formatFileSize(savedBytes)} saved)`, 'success');
         } else {
-            if (resultTitle) resultTitle.textContent = 'No size reduction';
+            if (resultTitle) resultTitle.textContent = engineUsed === 'original' ? 'Already within your limit' : 'No size reduction';
             if (resultMsg) {
-                resultMsg.textContent = 'These settings did not make the PDF smaller. You can download the original file.';
+                resultMsg.textContent = 'The original is the smallest available version with these settings.';
             }
             if (reductionBadge) {
                 reductionBadge.textContent = 'Original preserved';

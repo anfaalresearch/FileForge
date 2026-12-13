@@ -11,15 +11,21 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/home.css">
 </head>
-<body>
+<body id="top">
     <nav class="home-nav" aria-label="Main">
-        <a class="nav-brand" href="index.html"><img src="assets/mark.svg" width="33" height="33" alt="">FileForge</a>
+        <a class="nav-brand" href="#top"><img src="assets/mark.svg" width="33" height="33" alt="">FileForge</a>
         <div class="home-links">
             <a href="#tools">All tools</a>
             <a href="#how">How it works</a>
             <a href="https://github.com/anfaalresearch/FileForge">GitHub <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg></a>
         </div>
         <div class="nav-actions">
+            <a class="back-top" href="#top" aria-label="Back to top">
+                <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="22" cy="22" r="20.5" pathLength="100" transform="rotate(-90 22 22)"/>
+                    <path d="M22 30V14m-7 7 7-7 7 7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </a>
             <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
                     <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
                     <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -90,9 +96,9 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
                 </a>
                 <a class="tool-card" data-cat="image" href="tools.html?tool=compressor">
-                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"/><polyline points="14 2 14 8 20 8"/></svg></span>
+                    <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linejoin="round" d="M3 12h18M12 1v8M8 5l4 4 4-4M12 23v-8m-4 4 4-4 4 4"/></svg></span>
                     <h3>Image Compressor</h3>
-                    <p>Adjust quality and compare file sizes.</p>
+                    <p>Preview file size as you adjust quality.</p>
                     <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
                 </a>
                 <a class="tool-card" data-cat="image" href="tools.html?tool=reducer">
@@ -128,7 +134,7 @@
                 <a class="tool-card" data-cat="pdf" href="tools.html?tool=pdfcompress">
                     <span class="tool-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
                     <h3>PDF Compressor</h3>
-                    <p>Optimize text documents or downsample scans.</p>
+                    <p>Set a file size limit or optimize scans.</p>
                     <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg>
                 </a>
                 <a class="tool-card" data-cat="pdf" href="tools.html?tool=pdfedit">
@@ -161,7 +167,7 @@
         </section>
     </main>
     <footer>
-        <a class="nav-brand" href="index.html"><img src="assets/mark.svg" width="33" height="33" alt="">FileForge</a>
+        <a class="nav-brand" href="#top"><img src="assets/mark.svg" width="33" height="33" alt="">FileForge</a>
         <span>© 2026 Anfaal</span>
         <a href="https://github.com/anfaalresearch/FileForge">GitHub <svg viewBox="0 0 24 24" aria-hidden="true" class="arrow"><path d="M6 18 18 6 M6 6h12v12"/></svg></a>
     </footer>

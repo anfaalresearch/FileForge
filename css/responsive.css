@@ -74,3 +74,16 @@
   .pdf-gallery-grid { grid-template-columns: minmax(0, 1fr); }
   .pdf-img-card-footer { flex-wrap: wrap; gap: 6px; }
 }
+
+@media (max-width: 540px) {
+  .compression-options { gap: 8px; margin-bottom: 20px; }
+  .compression-switch { flex: 1; }
+  .compression-switch button { flex: 1 0 auto; padding: 9px 6px; font-size: .8rem; }
+  .compression-options .select-input { width: 90px; padding: 6px; }
+  .size-entry { grid-template-columns: minmax(0, 88px) 70px; }
+  .size-entry > * { padding: 6px; }
+  .size-picker .preset-btn { padding-inline: 10px; }
+  .compression-footer .btn { width: 100%; }
+  .compression-footer { margin-top: 16px; padding-top: 14px; }
+  .size-estimate span { font-size: .78rem; }
+}

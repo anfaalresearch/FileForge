@@ -1,177 +1,168 @@
-/* ==========================================================================
-   FileForge — Image Compressor
-   Visual quality slider, live savings calculation, and format optimization
-   ========================================================================== */
-
-(function () {
+// The compressor and reducer share one measured output per set of controls.
+(() => {
     'use strict';
 
-    const $ = (sel) => document.querySelector(sel);
+    function setup(prefix) {
+        const get = suffix => document.getElementById(prefix + suffix);
+        const reducer = prefix === 'reducer';
+        const quality = get('Quality');
+        const format = get('Format');
+        const submit = get('Compress');
+        const estimate = get('Estimate');
+        const output = get(reducer ? 'ResultPreview' : 'CompImg');
+        const target = FF.sizePicker(prefix, refresh);
+        let file, image, result, pending, timer;
+        let revision = 0;
+        let bySize = reducer;
 
-    const upload = $('#compressorUpload');
-    const fileInput = $('#compressorFileInput');
-    const fileCard = $('#compressorFileCard');
-    const preview = $('#compressorPreview');
-    const fileName = $('#compressorFileName');
-    const fileSize = $('#compressorFileSize');
-    const fileType = $('#compressorFileType');
-    const dims = $('#compressorDims');
-    const removeBtn = $('#compressorRemove');
-    const controls = $('#compressorControls');
+        FF.setupDropZone(get('Upload'), get('FileInput'), async input => {
+            image = await FF.loadImage(input);
+            file = input;
+            get('FileName').textContent = file.name;
+            get('FileSize').textContent = FF.formatFileSize(file.size);
+            get('FileType').textContent = (FF.getFileExtension(file.name) || 'IMG').toUpperCase();
+            get('Preview').src = URL.createObjectURL(file);
+            if (!reducer) {
+                get('Dims').textContent = image.naturalWidth + ' × ' + image.naturalHeight + ' px';
+                const supportsAlpha = ['image/png', 'image/webp'].includes(file.type);
+                format.value = supportsAlpha && FF.canEncodeWebP ? 'image/webp' : 'image/jpeg';
+                get('OrigImg').src = get('Preview').src;
+            }
+            FF.hide(get('Upload'));
+            FF.show(get('FileCard'));
+            FF.show(get('Controls'));
+            target.init(file.size);
+        });
 
-    const qualitySlider = $('#compressorQuality');
-    const qualityValue = $('#compressorQualityValue');
-    const formatSelect = $('#compressorFormat');
-    const compressBtn = $('#compressorCompress');
-    const processing = $('#compressorProcessing');
-    const result = $('#compressorResult');
+        if (!reducer) {
+            get('QualityMode').addEventListener('click', () => { bySize = false; refresh(); });
+            get('TargetMode').addEventListener('click', () => { bySize = true; refresh(); });
+            quality.addEventListener('input', refresh);
+            format.addEventListener('change', refresh);
+        }
 
-    const origImg = $('#compressorOrigImg');
-    const compImg = $('#compressorCompImg');
-    const origSize = $('#compressorOrigSize');
-    const compSize = $('#compressorCompSize');
-    const reduction = $('#compressorReduction');
-    const downloadBtn = $('#compressorDownload');
-    const resetBtn = $('#compressorReset');
+        function invalidate() {
+            clearTimeout(timer);
+            revision++;
+            pending = null;
+            result = null;
+        }
 
-    let currentFile = null;
-    let loadedImage = null;
-    let resultBlob = null;
+        function refresh() {
+            invalidate();
+            get('Target').hidden = !bySize;
+            if (!reducer) {
+                get('QualityMode').setAttribute('aria-pressed', !bySize);
+                get('TargetMode').setAttribute('aria-pressed', bySize);
+                get('QualityControls').hidden = bySize || format.value === 'image/png';
+                get('PngNote').hidden = bySize || format.value !== 'image/png';
+                get('QualityValue').textContent = quality.value + '%';
+                FF.paintSlider(quality);
+            }
+            submit.disabled = bySize && !target.bytes;
+            estimate.textContent = submit.disabled ? '' : 'Calculating size…';
+            estimate.classList.remove('size-error');
+            if (!submit.disabled) timer = setTimeout(measure, 220);
+        }
 
-    FF.setupDropZone(upload, fileInput, handleFile);
+        function savings(blob) {
+            const delta = Math.round((file.size - blob.size) * 100 / file.size);
+            if (blob === file) return 'Original kept';
+            if (delta === 0) return 'Similar size';
+            return delta > 0 ? delta + '% smaller' : -delta + '% larger';
+        }
 
-    if (qualitySlider && qualityValue) {
-        qualitySlider.addEventListener('input', () => {
-            qualityValue.textContent = qualitySlider.value + '%';
+        async function encode(id) {
+            const type = reducer
+                ? (file.type === 'image/webp' && FF.canEncodeWebP ? 'image/webp' : 'image/jpeg')
+                : format.value;
+            if (bySize && file.size <= target.bytes && (reducer || file.type === type)) {
+                return { blob: file, width: image.naturalWidth, height: image.naturalHeight };
+            }
+            const encoded = await FF.compressImage(image, type, {
+                limit: bySize ? target.bytes : null,
+                quality: quality?.valueAsNumber / 100,
+                cancelled: () => id !== revision,
+            });
+            if (bySize && file.type === type && encoded.blob.size >= file.size) {
+                return { blob: file, width: image.naturalWidth, height: image.naturalHeight };
+            }
+            return encoded;
+        }
+
+        function measure() {
+            if (pending) return pending;
+            const id = revision;
+            pending = encode(id).then(encoded => {
+                if (id !== revision) return;
+                result = encoded.blob;
+                const label = document.createElement('strong');
+                label.textContent = 'Output ' + FF.formatFileSize(result.size);
+                const info = document.createElement('span');
+                info.textContent = [savings(result), encoded.width + ' × ' + encoded.height + ' px',
+                    FF.mimeToFriendly(result.type)].join(' · ');
+                estimate.replaceChildren(label, info);
+            }).catch(error => {
+                if (id !== revision) return;
+                estimate.textContent = error.message;
+                estimate.classList.add('size-error');
+                submit.disabled = true;
+            });
+            return pending;
+        }
+
+        submit.addEventListener('click', async () => {
+            if (!file || submit.disabled) return;
+            clearTimeout(timer);
+            FF.hide(get('Controls'));
+            FF.show(get('Processing'));
+            await measure();
+            FF.hide(get('Processing'));
+            if (!result) {
+                FF.show(get('Controls'));
+                return;
+            }
+            output.src = URL.createObjectURL(result);
+            get(reducer ? 'OrigInfo' : 'OrigSize').textContent = FF.formatFileSize(file.size);
+            get(reducer ? 'OutInfo' : 'CompSize').textContent = FF.formatFileSize(result.size);
+            const label = get(reducer ? 'SavedInfo' : 'Reduction');
+            label.textContent = savings(result);
+            label.style.color = result.size < file.size ? 'var(--success)' : 'var(--text-main)';
+            FF.show(get('Result'));
+            get('Download').focus({ preventScroll: true });
+        });
+
+        get('Download').addEventListener('click', () => {
+            if (!result) return;
+            const name = result === file ? file.name
+                : file.name.replace(/\.[^/.]+$/, '') + '-min.' + FF.mimeToExt(result.type);
+            FF.downloadBlob(result, name);
+        });
+
+        function clearOutput() {
+            if (output.src) URL.revokeObjectURL(output.src);
+            output.removeAttribute('src');
+            FF.hide(get('Result'));
+        }
+        get('Adjust').addEventListener('click', () => {
+            clearOutput();
+            FF.show(get('Controls'));
+            get(bySize ? 'TargetSize' : 'QualityMode').focus({ preventScroll: true });
+        });
+        get('Remove').addEventListener('click', () => {
+            invalidate();
+            clearOutput();
+            URL.revokeObjectURL(get('Preview').src);
+            get('Preview').removeAttribute('src');
+            get('OrigImg')?.removeAttribute('src');
+            file = image = null;
+            get('FileInput').value = '';
+            FF.hide(get('FileCard'));
+            FF.hide(get('Controls'));
+            FF.show(get('Upload'));
         });
     }
 
-    function syncQuality() {
-        qualitySlider.closest('.form-group').hidden = formatSelect.value === 'image/png';
-    }
-    formatSelect.addEventListener('change', syncQuality);
-
-    if (removeBtn) removeBtn.addEventListener('click', resetTool);
-    if (resetBtn) resetBtn.addEventListener('click', resetTool);
-    if (compressBtn) compressBtn.addEventListener('click', compressImage);
-
-    if (downloadBtn) {
-        downloadBtn.addEventListener('click', () => {
-            if (!resultBlob || !currentFile) return;
-            const ext = FF.mimeToExt(resultBlob.type);
-            const base = currentFile.name.replace(/\.[^/.]+$/, '');
-            const newName = `${base}-min.${ext}`;
-            FF.downloadBlob(resultBlob, newName);
-            FF.toast('Compressed image downloaded!', 'success');
-        });
-    }
-
-    async function handleFile(file) {
-        if (!file || !file.type.startsWith('image/')) {
-            FF.toast('Please upload an image file.', 'error');
-            return;
-        }
-
-        try {
-            currentFile = file;
-            loadedImage = await FF.loadImage(file);
-
-            fileName.textContent = file.name;
-            fileSize.textContent = FF.formatFileSize(file.size);
-            fileType.textContent = (FF.getFileExtension(file.name) || 'IMG').toUpperCase();
-            if (dims) dims.textContent = `${loadedImage.naturalWidth} × ${loadedImage.naturalHeight} px`;
-
-            const url = URL.createObjectURL(file);
-            preview.src = url;
-
-            const supportsAlpha = ['image/png', 'image/webp'].includes(file.type);
-            formatSelect.value = supportsAlpha && FF.canEncodeWebP ? 'image/webp' : 'image/jpeg';
-            syncQuality();
-            FF.hide(upload);
-            FF.show(fileCard);
-            FF.show(controls);
-            FF.hide(result);
-            FF.hide(processing);
-            resultBlob = null;
-        } catch (err) {
-            FF.toast(err.message || 'Failed to read image.', 'error');
-        }
-    }
-
-    async function compressImage() {
-        if (!currentFile || !loadedImage) {
-            FF.toast('No image selected.', 'error');
-            return;
-        }
-
-        const quality = parseInt(qualitySlider.value, 10) / 100;
-        const outputMime = formatSelect ? formatSelect.value : 'image/jpeg';
-
-        FF.hide(controls);
-        FF.show(processing);
-
-        try {
-            const canvas = document.createElement('canvas');
-            canvas.width = loadedImage.naturalWidth;
-            canvas.height = loadedImage.naturalHeight;
-            const ctx = canvas.getContext('2d');
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-
-            if (outputMime === 'image/jpeg') {
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-            }
-
-            ctx.drawImage(loadedImage, 0, 0);
-
-            const blob = await FF.encode(canvas, outputMime, quality);
-            resultBlob = blob;
-
-            FF.hide(processing);
-            FF.show(result);
-
-            if (origImg) origImg.src = URL.createObjectURL(currentFile);
-            if (compImg) compImg.src = URL.createObjectURL(blob);
-            if (origSize) origSize.textContent = FF.formatFileSize(currentFile.size);
-            if (compSize) compSize.textContent = FF.formatFileSize(blob.size);
-
-            const saved = currentFile.size - blob.size;
-            const pct = Math.round((saved / currentFile.size) * 100);
-
-            if (reduction) {
-                if (saved > 0) {
-                    reduction.textContent = `Saved ${pct}% (${FF.formatFileSize(saved)})`;
-                    reduction.className = 'stat-value text-success';
-                } else {
-                    reduction.textContent = `New size: ${FF.formatFileSize(blob.size)}`;
-                    reduction.className = 'stat-value text-muted';
-                }
-            }
-
-            FF.toast('Image compressed successfully!', 'success');
-        } catch (err) {
-            FF.hide(processing);
-            FF.show(controls);
-            FF.toast(err.message || 'Compression failed.', 'error');
-        }
-    }
-
-    function resetTool() {
-        currentFile = null;
-        loadedImage = null;
-        resultBlob = null;
-        fileInput.value = '';
-
-        FF.hide(fileCard);
-        FF.hide(controls);
-        FF.hide(processing);
-        FF.hide(result);
-        FF.show(upload);
-
-        for (const image of [preview, origImg, compImg]) {
-            if (image.src) URL.revokeObjectURL(image.src);
-            image.removeAttribute('src');
-        }
-    }
+    setup('compressor');
+    setup('reducer');
 })();

@@ -84,7 +84,7 @@
                         <span>Image Resizer</span>
                     </a>
                     <a href="tools.html?tool=compressor" class="sidebar-link" data-tool="compressor" data-cat="image">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v4"/><polyline points="14 2 14 8 20 8"/></svg>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linejoin="round" d="M3 12h18M12 1v8M8 5l4 4 4-4M12 23v-8m-4 4 4-4 4 4"/></svg>
                         <span>Image Compressor</span>
                     </a>
                     <a href="tools.html?tool=reducer" class="sidebar-link" data-tool="reducer" data-cat="image">
@@ -361,7 +361,7 @@
             <div class="tool-panel" id="panel-compressor">
                 <div class="tool-header">
                     <h1 class="tool-title">Image Compressor</h1>
-                    <p class="tool-desc">Adjust image quality and compare the result with the original.</p>
+                    <p class="tool-desc">Choose a quality or set a file size limit. Preview the output size before you download.</p>
                 </div>
 
                 <div class="dropzone" id="compressorUpload">
@@ -389,29 +389,30 @@
                 </div>
 
                 <div class="controls-panel hidden" id="compressorControls">
-                    <div class="controls-grid">
-                        <div class="form-group">
-                            <div style="display: flex; justify-content: space-between;">
-                                <label class="form-label" for="compressorQuality">Image Quality</label>
-                                <span class="slider-val-badge" id="compressorQualityValue">80%</span>
-                            </div>
-                            <div class="range-slider-wrap">
-                                <input type="range" aria-label="Compression quality" id="compressorQuality" min="5" max="100" value="80">
-                            </div>
+                    <div class="compression-options">
+                        <div class="compression-switch" role="group" aria-label="Compression mode">
+                            <button id="compressorQualityMode" aria-pressed="true">Quality</button>
+                            <button id="compressorTargetMode" aria-pressed="false">Target size</button>
                         </div>
-
-                        <div class="form-group">
-                            <label class="form-label" for="compressorFormat">Output Codec</label>
-                            <select class="select-input" id="compressorFormat">
-                                <option value="image/webp">WebP (Supports transparency)</option>
-                                <option value="image/jpeg">JPEG (High compatibility)</option>
-                                <option value="image/png">PNG (Lossless)</option>
-                            </select>
-                        </div>
+                        <select class="select-input" aria-label="Output format" id="compressorFormat">
+                            <option value="image/webp">WebP</option>
+                            <option value="image/jpeg">JPEG</option>
+                            <option value="image/png">PNG</option>
+                        </select>
                     </div>
-
-                    <div style="display: flex; justify-content: flex-end;">
-                        <button class="btn btn-primary" id="compressorCompress">Compress Image</button>
+                    <div id="compressorQualityControls">
+                        <div class="compression-row">
+                            <label class="form-label" for="compressorQuality">Image quality</label>
+                            <output class="slider-val-badge" id="compressorQualityValue" for="compressorQuality">80%</output>
+                        </div>
+                        <input type="range" class="size-slider" id="compressorQuality" min="5" max="100" value="80">
+                        <div class="slider-scale"><span>Smaller file</span><span>Higher quality</span></div>
+                    </div>
+                    <p class="compression-note" id="compressorPngNote" hidden>PNG uses lossless compression. Choose Target size to reduce pixel dimensions.</p>
+                    <div class="size-picker" id="compressorTarget" hidden></div>
+                    <div class="compression-footer">
+                        <div id="compressorEstimate" class="size-estimate" role="status" aria-atomic="true"></div>
+                        <button class="btn btn-primary" id="compressorCompress">Compress image</button>
                     </div>
                 </div>
 
@@ -427,9 +428,9 @@
                             <div class="mono" id="compressorOrigSize">0 KB</div>
                         </div>
                         <div class="compare-card">
-                            <div style="font-size: 0.8rem; font-weight: 600; margin-bottom: 6px;">Compressed</div>
+                            <div style="font-size: 0.8rem; font-weight: 600; margin-bottom: 6px;">Output</div>
                             <img id="compressorCompImg" alt="Compressed">
-                            <div class="mono text-success" id="compressorCompSize">0 KB</div>
+                            <div class="mono" id="compressorCompSize">0 KB</div>
                         </div>
                     </div>
                     <div class="result-footer">
@@ -437,8 +438,8 @@
                             <div style="font-weight: 700; font-size: 1rem;" id="compressorReduction">Saved 0%</div>
                         </div>
                         <div style="display: flex; gap: 10px;">
-                            <button class="btn btn-outline btn-sm" id="compressorReset">Reset</button>
-                            <button class="btn btn-primary" id="compressorDownload">Download Compressed Image</button>
+                            <button class="btn btn-outline btn-sm" id="compressorAdjust">Adjust settings</button>
+                            <button class="btn btn-primary" id="compressorDownload">Download image</button>
                         </div>
                     </div>
                 </div>
@@ -476,30 +477,10 @@
                 </div>
 
                 <div class="controls-panel hidden" id="reducerControls">
-                    <div style="max-width: 420px; margin-bottom: 18px;">
-                        <label class="form-label" for="reducerTargetSize">Desired Target File Size</label>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="number" class="input-text mono" id="reducerTargetSize" value="150" min="0.01" step="any">
-                            <select class="select-input" id="reducerTargetUnit" aria-label="File size unit" style="width: 90px;">
-                                <option value="kb">KB</option>
-                                <option value="mb">MB</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 24px;">
-                        <label class="form-label">Quick Target Presets</label>
-                        <div class="preset-group">
-                            <button type="button" class="preset-btn target-preset-btn" data-kb="50">50 KB</button>
-                            <button type="button" class="preset-btn target-preset-btn" data-kb="100">100 KB</button>
-                            <button type="button" class="preset-btn target-preset-btn" data-kb="200">200 KB</button>
-                            <button type="button" class="preset-btn target-preset-btn" data-kb="500">500 KB</button>
-                            <button type="button" class="preset-btn target-preset-btn" data-kb="1024">1 MB</button>
-                        </div>
-                    </div>
-
-                    <div style="display: flex; justify-content: flex-end;">
-                        <button class="btn btn-primary" id="reducerCompress">Reduce to Target Size</button>
+                    <div class="size-picker" id="reducerTarget" hidden></div>
+                    <div class="compression-footer">
+                        <div id="reducerEstimate" class="size-estimate" role="status" aria-atomic="true"></div>
+                        <button class="btn btn-primary" id="reducerCompress">Reduce image</button>
                     </div>
                 </div>
 
@@ -519,7 +500,7 @@
                             </div>
                         </div>
                         <div style="display: flex; gap: 10px;">
-                            <button class="btn btn-outline btn-sm" id="reducerReset">Reset</button>
+                            <button class="btn btn-outline btn-sm" id="reducerAdjust">Adjust settings</button>
                             <button class="btn btn-primary" id="reducerDownload">Download Result</button>
                         </div>
                     </div>
@@ -818,7 +799,7 @@
             <div class="tool-panel" id="panel-pdfcompress">
                 <div class="tool-header">
                     <h1 class="tool-title">PDF Compressor & Size Reducer</h1>
-                    <p class="tool-desc">Optimize a text document or reduce the resolution of scanned pages.</p>
+                    <p class="tool-desc">Preserve text, set a file size limit or reduce the resolution of selected scans.</p>
                 </div>
 
                 <div class="dropzone" id="pdfCompressUpload">
@@ -846,9 +827,10 @@
 
                 <div class="controls-panel hidden" id="pdfCompressControls">
                     <div class="form-group" style="margin-bottom: 16px;">
-                        <label class="form-label" for="pdfCompressMode">Optimization Engine</label>
+                        <label class="form-label" for="pdfCompressMode">Compression mode</label>
                         <select class="select-input" id="pdfCompressMode">
                             <option value="vector" selected>Preserve text and graphics</option>
+                            <option value="target">Target size</option>
                             <option value="scanned">Reduce scan resolution</option>
                         </select>
                         <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;" id="pdfCompressModeHelp">
@@ -856,7 +838,7 @@
                         </div>
                     </div>
 
-                    <!-- Scanned Mode Specific Controls -->
+                    <div class="size-picker" id="pdfCompressTarget" hidden></div>
                     <div class="hidden" id="pdfCompressScannedControls" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 16px; margin-bottom: 18px;">
                         <div class="controls-grid" style="margin-bottom: 12px;">
                             <div class="form-group">
@@ -877,17 +859,17 @@
 
                         <div class="form-group">
                             <div style="display: flex; justify-content: space-between;">
-                                <label class="form-label">Image Quality</label>
+                                <label class="form-label" for="pdfCompressQuality">Image quality</label>
                                 <span class="slider-val-badge" id="pdfCompressQualityVal">65%</span>
                             </div>
                             <div class="range-slider-wrap">
-                                <input type="range" aria-label="Scan quality" id="pdfCompressQuality" min="20" max="90" value="65">
+                                <input type="range" class="size-slider" aria-label="Scan quality" id="pdfCompressQuality" min="20" max="90" value="65">
                             </div>
                         </div>
                     </div>
 
                     <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
-                        <button class="btn btn-pdf" id="pdfCompressBtn">Compress PDF Document</button>
+                        <button class="btn btn-pdf" id="pdfCompressBtn">Compress PDF</button>
                     </div>
                 </div>
 
@@ -911,7 +893,7 @@
                         <span class="badge badge-success" id="pdfCompressReduction">Saved 0%</span>
                     </div>
                     <div class="result-footer">
-                        <button class="btn btn-outline btn-sm" id="pdfCompressReset">Compress Another</button>
+                        <button class="btn btn-outline btn-sm" id="pdfCompressAdjust">Adjust settings</button>
                         <button class="btn btn-pdf" id="pdfCompressDownload">Download Optimized PDF</button>
                     </div>
                 </div>
@@ -1214,6 +1196,23 @@
         </main>
     </div>
 
+    <template id="targetSizePicker">
+        <div class="compression-row">
+            <label class="form-label">Target size</label>
+            <div class="size-entry">
+                <input class="input-text mono" type="number" min="0" step="any" inputmode="decimal">
+                <select class="select-input" aria-label="File size unit">
+                    <option value="kb">KB</option>
+                    <option value="mb">MB</option>
+                </select>
+            </div>
+        </div>
+        <input class="size-slider" type="range" aria-label="Target file size in KB">
+        <div class="slider-scale"><span></span><span></span></div>
+        <div class="preset-group" aria-label="Size presets" role="group"></div>
+        <p class="compression-note"></p>
+    </template>
+
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="toast-container"></div>
 
@@ -1223,8 +1222,8 @@
     <!-- Image Tools -->
     <script src="js/image-converter.js"></script>
     <script src="js/image-resizer.js"></script>
+    <script src="js/compression.js"></script>
     <script src="js/image-compressor.js"></script>
-    <script src="js/file-reducer.js"></script>
     <script src="js/image-cropper.js"></script>
     <script src="js/image-pdf.js"></script>
     <script src="js/file-info.js"></script>

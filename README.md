@@ -8,7 +8,7 @@ Convert images, shrink files, and edit PDFs in your browser. All 12 tools proces
 
 Drop images or PDFs on the home page to see compatible tools. For a batch, choose images together or PDFs together. You can also open a tool below, choose your files there, and download the result as a new copy.
 
-The home page slider compares two encodings of the same photograph. Drag the divider or use the arrow keys. The theme button switches between dark and light mode and remembers your preference when local storage is available.
+The home page slider compares two encodings of the same photograph. Drag the divider or use the arrow keys. The header stays in reach while you scroll. Use its progress ring to return to the top. The theme button remembers your preference when local storage is available. Animations respect your device’s reduced motion setting.
 
 ## Image tools
 
@@ -16,7 +16,7 @@ The home page slider compares two encodings of the same photograph. Drag the div
 | --- | --- |
 | [Image Converter](https://anfaalresearch.github.io/FileForge/tools.html?tool=converter) | Convert one image or a batch to PNG, JPEG, WebP where supported, 24-bit BMP, 32 × 32 ICO, or SVG with an embedded image. Download batches as ZIP files. |
 | [Image Resizer](https://anfaalresearch.github.io/FileForge/tools.html?tool=resizer) | Set exact dimensions, lock an aspect ratio, or scale from 10% to 300%. |
-| [Image Compressor](https://anfaalresearch.github.io/FileForge/tools.html?tool=compressor) | Adjust JPEG or WebP quality, or choose lossless PNG. Compare the result and file size with the original. |
+| [Image Compressor](https://anfaalresearch.github.io/FileForge/tools.html?tool=compressor) | Preview the output size as you adjust JPEG or WebP quality, or choose a target size. PNG can meet a smaller limit by reducing dimensions. |
 | [Image Size Reducer](https://anfaalresearch.github.io/FileForge/tools.html?tool=reducer) | Set a limit in KB or MB. FileForge adjusts quality and, when necessary, dimensions to fit. |
 | [Image Cropper](https://anfaalresearch.github.io/FileForge/tools.html?tool=cropper) | Drag a freeform frame, choose a fixed aspect ratio, zoom, or rotate in 90° increments. |
 | [Image to PDF](https://anfaalresearch.github.io/FileForge/tools.html?tool=imagepdf) | Arrange photos into a PDF and choose page size, orientation, and margins. |
@@ -29,12 +29,20 @@ Input formats depend on the browser. Animated images generally export as a singl
 | Tool | What you can do |
 | --- | --- |
 | [PDF Merger](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdfmerge) | Check page counts, reorder documents, and combine them into one PDF. |
-| [PDF Compressor](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdfcompress) | Preserve text and graphics or reduce selected scans to 72, 100, or 150 DPI. Pages outside the selected range stay in order. |
+| [PDF Compressor](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdfcompress) | Preserve text and graphics, choose a target size, or reduce selected scans to 72, 100, or 150 DPI. Pages stay in order. |
 | [PDF Editor](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdfedit) | Add watermarks, page numbers, text, and a hand-drawn signature. |
 | [PDF Splitter](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdfsplit) | Select pages by thumbnail or range. Extract or remove pages, or save every page as a separate PDF in a ZIP file. |
 | [PDF to Images](https://anfaalresearch.github.io/FileForge/tools.html?tool=pdftoimg) | Export individual pages or a ZIP of PNG or JPEG images at 150, 200, or 300 DPI. |
 
-**Keep the original PDF** if you need interactive features or signatures. Reducing scan resolution turns selected pages into images, flattening searchable text, forms, and links.
+## Choosing a file size
+
+Choose **Target size** in Image Compressor or PDF Compressor. Image Size Reducer opens directly in this mode. Drag the slider, choose a preset or enter a limit in KB or MB. FileForge uses 1,024 bytes per KB and 1,024 KB per MB. The target is an upper limit, so the download may be smaller.
+
+- **Images** show the measured output size, dimensions and format when you pause. FileForge reuses those bytes for the download. Check the dimensions before accepting a small target.
+- **PDFs** show the required reduction before processing. FileForge first tries to keep text and graphics. If that cannot meet the limit, target mode converts every page into an image. Searchable text, forms and links are flattened. Use **Preserve text and graphics** to avoid this conversion.
+- **Adjust settings** lets you try another size without choosing the file again. If a target is too small, increase the limit and retry.
+
+Keep the original PDF if you need interactive features or signatures. Reducing scan resolution also flattens the selected pages.
 
 ## Privacy and network access
 
@@ -70,7 +78,7 @@ npx playwright install webkit
 BROWSER=webkit node tests/studio.mjs
 ```
 
-Set `SITE` to test a different base URL, including the trailing slash. The tests generate local fixtures and check navigation, file transfers, downloads from all 12 tools, and page order after selective PDF compression. PDF and ZIP tests require access to the CDNs above.
+Set `SITE` to test a different base URL, including the trailing slash. The tests generate local fixtures and check navigation, reduced motion, file transfers, downloads from all 12 tools, measured image sizes, size limits, and PDF page order. PDF and ZIP tests require access to the CDNs above.
 
 ## Project structure
 

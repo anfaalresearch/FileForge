@@ -608,3 +608,110 @@ input[type="range"] {
 
 /* Keep the input stable until an export has finished. */
 .tool-panel:has([id$="Processing"]:not(.hidden)) .file-card button { display: none; }
+
+/* Compression controls */
+.compression-options, .compression-row, .slider-scale, .compression-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.compression-options { margin-bottom: 26px; }
+.compression-options .select-input { width: 112px; height: 42px; }
+.compression-switch {
+  display: flex;
+  padding: 4px;
+  background: var(--bg-app);
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+}
+.compression-switch button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: .88rem;
+  font-weight: 550;
+  color: var(--text-muted);
+  padding: 9px 16px;
+  border-radius: 8px;
+  transition: color .18s, background-color .18s, box-shadow .18s;
+}
+.compression-switch [aria-pressed="true"] {
+  color: var(--text-main);
+  background: var(--bg-surface-elevated);
+  box-shadow: inset 0 1px var(--border-strong), var(--shadow-sm);
+}
+.compression-row .form-label { color: var(--text-main); font-size: .95rem; letter-spacing: -.01em; text-transform: none; }
+#compressorQualityValue { color: var(--accent-primary); font-size: 1rem; }
+.size-entry { display: grid; grid-template-columns: minmax(0, 112px) 80px; gap: 6px; }
+.size-entry .input-text { text-align: right; font-weight: 600; }
+.size-entry .input-text[aria-invalid="true"] { border-color: var(--error); }
+.size-entry > * { height: 42px; }
+.size-picker, #compressorQualityControls { --track: var(--accent-primary); }
+#pdfCompressControls { --track: var(--accent-pdf); }
+#pdfCompressTarget { --track: var(--accent-pdf); padding-block: 12px; }
+input.size-slider {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  appearance: none;
+  background: linear-gradient(to right, var(--track) var(--fill), var(--bg-subtle) var(--fill)) center / 100% 6px no-repeat;
+  touch-action: pan-y;
+}
+input.size-slider::-webkit-slider-thumb {
+  appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  border: 3px solid var(--track);
+  background: white;
+  box-shadow: 0 2px 5px #0003;
+  transition: box-shadow .18s, transform .18s;
+}
+input.size-slider::-moz-range-thumb {
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--track);
+  background: white;
+  box-shadow: 0 2px 5px #0003;
+  transition: box-shadow .18s, transform .18s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  input.size-slider:hover::-webkit-slider-thumb { transform: scale(1.14); box-shadow: 0 0 0 6px var(--border-subtle); }
+  input.size-slider:hover::-moz-range-thumb { transform: scale(1.14); box-shadow: 0 0 0 6px var(--border-subtle); }
+}
+@media (forced-colors: active) {
+  input.size-slider { appearance: auto; }
+}
+.slider-scale, .compression-note, .size-estimate span {
+  color: var(--text-muted);
+  font-size: .82rem;
+}
+.slider-scale { font-variant-numeric: tabular-nums; }
+.size-picker .preset-group { margin: 16px 0 12px; }
+.size-picker .preset-btn { min-height: 34px; padding-inline: 13px; border-radius: 22px; }
+.size-picker .preset-btn[aria-pressed="true"] { color: var(--track); border-color: currentColor; }
+.compression-footer { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border-subtle); }
+.size-estimate { display: grid; align-content: center; min-height: 52px; color: var(--text-muted); font-size: .87rem; }
+.size-estimate strong { font-size: 1.16rem; color: var(--text-main); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.size-error { color: var(--error); max-width: 36ch; }
+
+.main-content :is(input, select, button, [tabindex]) { scroll-margin-top: calc(var(--header-h) + 18px); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes open-panel {
+    from { opacity: 0; transform: translateY(7px); }
+  }
+  .tool-panel.active, .result-card, .controls-panel {
+    animation: open-panel .25s cubic-bezier(.2,.7,.2,1);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .dropzone-icon, .sidebar-link svg { transition: translate .24s ease-out, scale .24s ease-out; }
+  .dropzone:is(:hover, :focus-visible, .drag-over) .dropzone-icon { translate: 0 -5px; scale: 1.05; }
+  .dropzone:hover:not(:active) .btn { transform: translateY(-2px); }
+  .sidebar-link:hover svg { translate: 2px 0; }
+  .compression-switch button:hover { color: var(--text-main); }
+}
