@@ -66,10 +66,9 @@
     let currentFile = null;
     let originalBuffer = null;
     let pdfJsDoc = null;
-    let pdfLibDoc = null;
     let currentPage = 1;
     let totalPages = 1;
-    let renderedPageViewport = null;
+    let rendering = null;
     let editedPdfBlob = null;
 
     // Placed annotations queue
@@ -79,7 +78,6 @@
     let pageNumberConfig = null; // { format, position }
 
     FF.setupDropZone(upload, fileInput, handleFile);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('pdfedit', handleFile);
 
     // Tab switching
     const tabs = [
@@ -111,7 +109,7 @@
         applyWmBtn.addEventListener('click', () => {
             const text = (wmText && wmText.value.trim()) || 'CONFIDENTIAL';
             const opacity = parseInt(wmOpacity.value, 10) / 100;
-            const rot = parseInt(wmRotation.value, 10) || 45;
+            const rot = Number(wmRotation.value);
             watermarkConfig = { text, opacity, rotation: rot };
             FF.toast(`Watermark "${text}" queued for all pages.`, 'success');
         });
@@ -148,6 +146,7 @@
     // Click canvas to place text annotation
     if (canvas) {
         canvas.addEventListener('click', (e) => {
+            if (!tabText.classList.contains('active')) return;
             const text = annotText ? annotText.value.trim() : '';
             if (!text) {
                 FF.toast('Please type some annotation text first.', 'info');
@@ -177,7 +176,7 @@
     }
 
     // Signature Canvas Drawing
-    let sigDrawing = false;
+    let hasSignature = false;
     let sigCtx = null;
     if (sigCanvas) {
         sigCtx = sigCanvas.getContext('2d');
@@ -186,74 +185,58 @@
         sigCtx.lineCap = 'round';
         sigCtx.lineJoin = 'round';
 
-        function startSigDraw(x, y) {
-            sigDrawing = true;
-            sigCtx.beginPath();
-            sigCtx.moveTo(x, y);
+        function draw(event) {
+            const rect = sigCanvas.getBoundingClientRect();
+            const x = (event.clientX - rect.left) * sigCanvas.width / rect.width;
+            const y = (event.clientY - rect.top) * sigCanvas.height / rect.height;
+            if (event.type === 'pointerdown') {
+                sigCanvas.setPointerCapture(event.pointerId);
+                sigCtx.beginPath();
+                sigCtx.moveTo(x, y);
+            } else if (sigCanvas.hasPointerCapture(event.pointerId)) {
+                sigCtx.lineTo(x, y);
+                sigCtx.stroke();
+                hasSignature = true;
+            }
         }
-
-        function moveSigDraw(x, y) {
-            if (!sigDrawing) return;
-            sigCtx.lineTo(x, y);
-            sigCtx.stroke();
-        }
-
-        function stopSigDraw() {
-            sigDrawing = false;
-        }
-
-        sigCanvas.addEventListener('mousedown', (e) => {
-            const r = sigCanvas.getBoundingClientRect();
-            startSigDraw(e.clientX - r.left, e.clientY - r.top);
-        });
-
-        sigCanvas.addEventListener('mousemove', (e) => {
-            const r = sigCanvas.getBoundingClientRect();
-            moveSigDraw(e.clientX - r.left, e.clientY - r.top);
-        });
-
-        window.addEventListener('mouseup', stopSigDraw);
-
-        // Touch support
-        sigCanvas.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            const t = e.touches[0];
-            const r = sigCanvas.getBoundingClientRect();
-            startSigDraw(t.clientX - r.left, t.clientY - r.top);
-        }, { passive: false });
-
-        sigCanvas.addEventListener('touchmove', (e) => {
-            e.preventDefault();
-            const t = e.touches[0];
-            const r = sigCanvas.getBoundingClientRect();
-            moveSigDraw(t.clientX - r.left, t.clientY - r.top);
-        }, { passive: false });
-
-        sigCanvas.addEventListener('touchend', stopSigDraw);
+        sigCanvas.addEventListener('pointerdown', draw);
+        sigCanvas.addEventListener('pointermove', draw);
     }
 
     if (sigClearBtn && sigCtx && sigCanvas) {
         sigClearBtn.addEventListener('click', () => {
+            hasSignature = false;
             sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
         });
     }
 
     if (sigPlaceBtn && sigCanvas) {
-        sigPlaceBtn.addEventListener('click', () => {
-            sigCanvas.toBlob(async (blob) => {
-                if (!blob) return;
-                const buffer = await FF.readFileAsArrayBuffer(blob);
+        sigPlaceBtn.addEventListener('click', async () => {
+            if (!hasSignature) return FF.toast('Draw your signature first.', 'warning');
+            const target = currentPage;
+            const doc = pdfJsDoc;
+            sigPlaceBtn.disabled = exportBtn.disabled = true;
+            try {
+                const blob = await FF.encode(sigCanvas, 'image/png');
+                const preview = await FF.loadImage(blob);
+                const page = await doc.getPage(target);
+                const size = page.getViewport({ scale: 1 });
+                const width = Math.min(150, size.width * .3, size.height * .4);
+                const height = width * sigCanvas.height / sigCanvas.width;
+                const pngBytes = await blob.arrayBuffer();
+                if (doc !== pdfJsDoc) return;
                 signatureStamps.push({
-                    page: currentPage,
-                    pngBytes: buffer,
-                    normX: 0.65, // default bottom right placement
-                    normY: 0.80,
-                    width: 150,
-                    height: 60,
+                    preview, page: target, pngBytes, width, height,
+                    normX: .95 - width / size.width,
+                    normY: .93 - height / size.height,
                 });
-                FF.toast(`Signature stamped onto page ${currentPage}!`, 'success');
-                renderActivePage();
-            }, 'image/png');
+                FF.toast(`Signature stamped onto page ${target}!`, 'success');
+                await renderActivePage();
+            } catch {
+                if (doc === pdfJsDoc) FF.toast('Could not place the signature.', 'error');
+            } finally {
+                sigPlaceBtn.disabled = exportBtn.disabled = false;
+            }
         });
     }
 
@@ -276,16 +259,10 @@
             return;
         }
 
-        FF.initPdfJs();
-        if (!window.pdfjsLib || !window.PDFLib) {
-            FF.toast('PDF library loading. Please try again in a moment.', 'warning');
-            return;
-        }
-
         try {
             currentFile = file;
             originalBuffer = await FF.readFileAsArrayBuffer(file);
-            pdfJsDoc = await pdfjsLib.getDocument({ data: new Uint8Array(originalBuffer.slice(0)) }).promise;
+            pdfJsDoc = await FF.openPdf(originalBuffer.slice(0));
             totalPages = pdfJsDoc.numPages;
             currentPage = 1;
 
@@ -317,17 +294,32 @@
         if (prevPageBtn) prevPageBtn.disabled = currentPage <= 1;
         if (nextPageBtn) nextPageBtn.disabled = currentPage >= totalPages;
 
-        const page = await pdfJsDoc.getPage(currentPage);
+        const target = currentPage;
+        const doc = pdfJsDoc;
+        const page = await doc.getPage(target).catch(() => null);
+        if (!page || doc !== pdfJsDoc || target !== currentPage) return;
+        rendering?.cancel();
         const scale = 1.4;
         const viewport = page.getViewport({ scale });
-        renderedPageViewport = viewport;
+
 
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         const ctx = canvas.getContext('2d');
 
         // Draw PDF page
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        rendering = page.render({ canvasContext: ctx, viewport });
+        try {
+            await rendering.promise;
+        } catch (error) {
+            if (error.name !== 'RenderingCancelledException') FF.toast('Could not render the page.', 'error');
+            return;
+        }
+        rendering = null;
+        for (const sig of signatureStamps.filter(s => s.page === target)) {
+            ctx.drawImage(sig.preview, sig.normX * viewport.width, sig.normY * viewport.height,
+                sig.width * scale, sig.height * scale);
+        }
 
         // Render any local preview annotations on this page
         textAnnotations.filter(a => a.page === currentPage).forEach(a => {
@@ -347,7 +339,7 @@
         FF.show(processing);
 
         try {
-            const pdfDoc = await PDFLib.PDFDocument.load(originalBuffer, { ignoreEncryption: true });
+            const pdfDoc = await PDFLib.PDFDocument.load(originalBuffer);
             const pages = pdfDoc.getPages();
             const helvetica = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
             const helveticaBold = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
@@ -357,16 +349,18 @@
                 const { text, opacity, rotation } = watermarkConfig;
                 pages.forEach(page => {
                     const { width, height } = page.getSize();
-                    const fontSize = Math.min(width, height) / 8;
+                    const fontSize = Math.min(Math.min(width, height) / 8,
+                        width * .86 / helveticaBold.widthOfTextAtSize(text, 1));
+                    const radians = rotation * Math.PI / 180;
                     const textWidth = helveticaBold.widthOfTextAtSize(text, fontSize);
                     page.drawText(text, {
-                        x: (width - textWidth) / 2,
-                        y: height / 2,
+                        x: (width - textWidth * Math.cos(radians)) / 2,
+                        y: (height - textWidth * Math.sin(radians)) / 2,
                         size: fontSize,
                         font: helveticaBold,
                         color: PDFLib.rgb(0.6, 0.6, 0.6),
                         opacity: opacity || 0.3,
-                        rotate: PDFLib.degrees(rotation || 45),
+                        rotate: PDFLib.degrees(rotation),
                     });
                 });
             }
@@ -459,8 +453,11 @@
     function resetTool() {
         currentFile = null;
         originalBuffer = null;
+        rendering?.cancel();
+        hasSignature = false;
+        pdfJsDoc?.destroy();
         pdfJsDoc = null;
-        pdfLibDoc = null;
+        canvas.width = 0;
         editedPdfBlob = null;
         textAnnotations = [];
         signatureStamps = [];

@@ -1,233 +1,140 @@
-/* ==========================================================================
-   FileForge — Application Controller
-   Navigation, SPA tool routing, category filtering, theme persistence,
-   and drag-and-drop auto-routing.
-   ========================================================================== */
-
-(function () {
+// Studio navigation and file routing
+(() => {
     'use strict';
-
-    // ---- Theme Toggle ----
-    const html = document.documentElement;
-    const themeToggle = document.getElementById('themeToggle');
-
-    function setTheme(theme) {
-        html.setAttribute('data-theme', theme);
-        localStorage.setItem('ff-theme-v2', theme);
-    }
-
-    function initTheme() {
-        let theme = localStorage.getItem('ff-theme-v2');
-        if (!theme) {
-            theme = 'light';
-            localStorage.setItem('ff-theme-v2', 'light');
-            localStorage.removeItem('ff-theme');
-        }
-        setTheme(theme);
-    }
-
-    if (themeToggle) {
-        themeToggle.addEventListener('click', () => {
-            const current = html.getAttribute('data-theme');
-            setTheme(current === 'dark' ? 'light' : 'dark');
-        });
-    }
-    initTheme();
-
-    // ---- Sidebar Navigation ----
     const sidebar = document.getElementById('sidebar');
-    const sidebarOverlay = document.getElementById('sidebarOverlay');
-    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-    const sidebarLinks = document.querySelectorAll('.sidebar-link');
-    const toolPanels = document.querySelectorAll('.tool-panel');
-    const breadcrumbTool = document.getElementById('breadcrumbTool');
-    const categoryTabs = document.querySelectorAll('.cat-pill');
+    const overlay = document.getElementById('sidebarOverlay');
+    const menu = document.getElementById('mobileMenuBtn');
+    const close = document.getElementById('drawerClose');
+    const links = [...sidebar.querySelectorAll('[data-tool]')];
+    const tabs = document.querySelectorAll('.navbar [data-category]');
+    const panels = document.querySelectorAll('.tool-panel');
+    const search = document.getElementById('toolSearch');
+    const filters = sidebar.querySelectorAll('[data-category]');
+    const mobile = matchMedia('(max-width: 768px)');
+    let category = 'all';
+    let current;
 
-    function openSidebar() {
-        if (sidebar) sidebar.classList.add('open');
-        if (sidebarOverlay) sidebarOverlay.classList.add('active');
-        document.body.style.overflow = 'hidden';
+    function setDrawer(open) {
+        sidebar.classList.toggle('open', open);
+        overlay.classList.toggle('active', open);
+        menu.setAttribute('aria-expanded', open);
+        document.body.style.overflow = open ? 'hidden' : '';
+        document.getElementById('mainContent').inert = open;
+        document.getElementById('navbar').inert = open;
+        if (open) close.focus();
+        else if (mobile.matches && sidebar.contains(document.activeElement)) menu.focus();
     }
 
-    function closeSidebar() {
-        if (sidebar) sidebar.classList.remove('open');
-        if (sidebarOverlay) sidebarOverlay.classList.remove('active');
-        document.body.style.overflow = '';
-    }
+    menu.addEventListener('click', () => setDrawer(true));
+    close.addEventListener('click', () => setDrawer(false));
+    overlay.addEventListener('click', () => setDrawer(false));
+    mobile.addEventListener('change', () => setDrawer(false));
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && sidebar.classList.contains('open')) setDrawer(false);
+    });
 
-    if (mobileMenuBtn) {
-        mobileMenuBtn.addEventListener('click', openSidebar);
-    }
-
-    if (sidebarOverlay) {
-        sidebarOverlay.addEventListener('click', closeSidebar);
-    }
-
-    // Tool registry
-    const toolNames = {
-        // Image Suite
-        converter: 'Image Converter',
-        resizer: 'Image Resizer',
-        compressor: 'Image Compressor',
-        reducer: 'Image Size Reducer',
-        cropper: 'Image Cropper',
-        imagepdf: 'Image to PDF',
-        fileinfo: 'Metadata & EXIF Inspector',
-        // PDF Suite
-        pdfmerge: 'PDF Merger',
-        pdfcompress: 'PDF Compressor & Reducer',
-        pdfedit: 'PDF Editor & Annotator',
-        pdfsplit: 'PDF Splitter & Extractor',
-        pdftoimg: 'PDF to Images',
-    };
-
-    function switchTool(toolId) {
-        if (!toolNames[toolId]) toolId = 'converter';
-
-        // Update sidebar link active class
-        sidebarLinks.forEach(link => {
-            link.classList.toggle('active', link.getAttribute('data-tool') === toolId);
+    function filterTools() {
+        const query = search.value.toLowerCase().trim();
+        filters.forEach(filter => {
+            const active = filter.dataset.category === category;
+            filter.setAttribute('aria-pressed', active);
+            filter.classList.toggle('active', active);
         });
-
-        // Toggle tool panel
-        toolPanels.forEach(panel => {
-            panel.classList.toggle('active', panel.id === 'panel-' + toolId);
+        links.forEach(link => {
+            link.hidden = (category !== 'all' && category !== link.dataset.cat) ||
+                !link.textContent.toLowerCase().includes(query);
         });
+        sidebar.querySelectorAll('.sidebar-section').forEach(section => {
+            section.hidden = !section.querySelector('.sidebar-link:not([hidden])');
+        });
+        document.getElementById('noTools').hidden = links.some(link => !link.hidden);
+    }
+    filters.forEach(filter => filter.addEventListener('click', () => {
+        category = filter.dataset.category;
+        filterTools();
+    }));
+    search.addEventListener('input', filterTools);
 
-        // Update breadcrumb
-        if (breadcrumbTool) {
-            breadcrumbTool.textContent = toolNames[toolId];
+    function showTool(id) {
+        const active = links.find(link => link.dataset.tool === id) || links[0];
+        current = active.dataset.tool;
+        const title = active.textContent.trim();
+        document.title = title + ' — FileForge';
+        document.getElementById('breadcrumbTool').textContent = title;
+        links.forEach(link => {
+            link.classList.toggle('active', link === active);
+            if (link === active) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+        tabs.forEach(tab => {
+            const selected = tab.dataset.category === active.dataset.cat;
+            tab.classList.toggle('active', selected);
+            if (selected) tab.setAttribute('aria-current', 'true');
+            else tab.removeAttribute('aria-current');
+        });
+        panels.forEach(panel => panel.classList.toggle('active', panel.id === 'panel-' + current));
+        if (active.hidden) {
+            search.value = '';
+            category = 'all';
+            filterTools();
         }
-
-        // Update page title
-        document.title = `${toolNames[toolId]} — FileForge`;
-
-        // Store recently used tool
-        try {
-            let recent = JSON.parse(localStorage.getItem('ff-recent') || '[]');
-            recent = recent.filter(t => t !== toolId);
-            recent.unshift(toolId);
-            localStorage.setItem('ff-recent', JSON.stringify(recent.slice(0, 5)));
-        } catch (e) { /* ignore */ }
-
-        closeSidebar();
+        setDrawer(false);
     }
 
-    // Wire sidebar links
-    sidebarLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            const toolId = link.getAttribute('data-tool');
-            switchTool(toolId);
-
-            const url = new URL(window.location);
-            url.searchParams.set('tool', toolId);
+    function navigate(id) {
+        if (current !== id) {
+            const url = new URL(location.href);
+            url.searchParams.set('tool', id);
             history.pushState(null, '', url);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+        showTool(id);
+    }
+    for (const link of [...links, ...tabs]) {
+        link.addEventListener('click', e => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            navigate(new URL(link.href).searchParams.get('tool'));
         });
+    }
+
+    function readRoute() {
+        const id = new URLSearchParams(location.search).get('tool');
+        const aliases = { pdf: 'imagepdf', merge: 'pdfmerge', split: 'pdfsplit', edit: 'pdfedit' };
+        showTool(aliases[id] || id);
+    }
+    filterTools();
+    readRoute();
+    window.addEventListener('popstate', readRoute);
+
+    const token = new URLSearchParams(location.hash.slice(1)).get('transfer');
+    const initial = current;
+    if (token) history.replaceState(null, '', location.pathname + location.search);
+    FF.takePendingFiles(token, initial).catch(() => null).then(files => {
+        if (files) FF.inputs.get(initial)(files);
+        else if (token) FF.toast('Choose your files again to continue.', 'warning');
     });
 
-    // Category filter pills (All / Image / PDF)
-    if (categoryTabs.length > 0) {
-        categoryTabs.forEach(pill => {
-            pill.addEventListener('click', () => {
-                categoryTabs.forEach(p => p.classList.remove('active'));
-                pill.classList.add('active');
-                const cat = pill.getAttribute('data-category');
-
-                sidebarLinks.forEach(link => {
-                    const itemCat = link.getAttribute('data-cat');
-                    if (cat === 'all' || itemCat === cat) {
-                        link.style.display = '';
-                    } else {
-                        link.style.display = 'none';
-                    }
-                });
-
-                // Also toggle sidebar category section headings if present
-                document.querySelectorAll('.sidebar-section').forEach(sec => {
-                    const secCat = sec.getAttribute('data-sec-cat');
-                    if (!secCat || cat === 'all' || secCat === cat) {
-                        sec.style.display = '';
-                    } else {
-                        sec.style.display = 'none';
-                    }
-                });
-            });
-        });
-    }
-
-    // Tool search filter
-    const toolSearch = document.getElementById('toolSearch');
-    if (toolSearch) {
-        toolSearch.addEventListener('input', () => {
-            const query = toolSearch.value.toLowerCase().trim();
-            sidebarLinks.forEach(link => {
-                const name = link.querySelector('span') ? link.querySelector('span').textContent.toLowerCase() : '';
-                link.style.display = (!query || name.includes(query)) ? '' : 'none';
-            });
-        });
-    }
-
-    // Initialize from URL
-    function initFromURL() {
-        const params = new URLSearchParams(window.location.search);
-        let tool = params.get('tool');
-
-        // Aliases support
-        if (tool === 'pdf') tool = 'imagepdf';
-        if (tool === 'merge') tool = 'pdfmerge';
-        if (tool === 'split') tool = 'pdfsplit';
-        if (tool === 'edit') tool = 'pdfedit';
-
-        if (tool && toolNames[tool]) {
-            switchTool(tool);
-        } else {
-            switchTool('converter');
-        }
-    }
-
-    if (sidebar && toolPanels.length > 0) {
-        initFromURL();
-
-        // Check for pending transferred file from home page
-        if (window.FF && FF.getAndClearPendingFile) {
-            FF.getAndClearPendingFile().then(pending => {
-                if (pending && pending.file) {
-                    const targetTool = pending.toolId || (pending.file.type.includes('pdf') ? 'pdfcompress' : 'converter');
-                    switchTool(targetTool);
-                    FF._currentPendingFile = pending;
-                    if (FF._toolHandlers && FF._toolHandlers[targetTool]) {
-                        FF._toolHandlers[targetTool](pending.file);
-                        FF._currentPendingFile = null;
-                    }
-                }
-            });
-        }
-    }
-
-    window.addEventListener('popstate', () => {
-        initFromURL();
-    });
-
-    // Global drag-and-drop file detection
-    window.addEventListener('dragover', (e) => e.preventDefault());
-    window.addEventListener('drop', (e) => {
-        // Only auto-switch if dropping outside an active tool's input zone
-        if (e.target.closest('.dropzone') || e.target.closest('input[type="file"]')) return;
+    const zone = () => document.querySelector('.tool-panel.active .dropzone');
+    window.addEventListener('dragover', e => {
+        if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
-        const files = e.dataTransfer.files;
-        if (files && files.length > 0) {
-            const first = files[0];
-            if (first.type === 'application/pdf' || first.name.toLowerCase().endsWith('.pdf')) {
-                if (window.location.pathname.includes('tools.html')) {
-                    switchTool('pdfmerge');
-                }
-            } else if (first.type.startsWith('image/')) {
-                if (window.location.pathname.includes('tools.html')) {
-                    switchTool('converter');
-                }
-            }
-        }
+        zone().classList.add('drag-over');
     });
-
+    window.addEventListener('dragleave', e => {
+        if (!e.relatedTarget) zone().classList.remove('drag-over');
+    });
+    window.addEventListener('drop', e => {
+        e.preventDefault();
+        zone().classList.remove('drag-over');
+        const files = Array.from(e.dataTransfer.files);
+        if (!files.length) return;
+        const kind = FF.fileKind(files[0]);
+        if (current !== 'fileinfo' && !e.target.closest('.dropzone') && kind &&
+            (current.startsWith('pdf') !== (kind === 'pdf') ||
+             (files.length > 1 && !zone().querySelector('input').multiple))) {
+            navigate(kind === 'pdf' ? 'pdfmerge' : 'converter');
+        }
+        FF.inputs.get(current)(files);
+    });
 })();

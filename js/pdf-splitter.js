@@ -43,7 +43,6 @@
     let resultFilename = 'split_document.pdf';
 
     FF.setupDropZone(upload, fileInput, handleFile);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('pdfsplit', handleFile);
 
     if (selectAllBtn) {
         selectAllBtn.addEventListener('click', () => {
@@ -87,16 +86,10 @@
             return;
         }
 
-        FF.initPdfJs();
-        if (!window.pdfjsLib || !window.PDFLib) {
-            FF.toast('PDF library is loading. Please try again shortly.', 'warning');
-            return;
-        }
-
         try {
             currentFile = file;
             originalBuffer = await FF.readFileAsArrayBuffer(file);
-            pdfJsDoc = await pdfjsLib.getDocument({ data: new Uint8Array(originalBuffer.slice(0)) }).promise;
+            pdfJsDoc = await FF.openPdf(originalBuffer.slice(0));
             totalPages = pdfJsDoc.numPages;
 
             fileName.textContent = file.name;
@@ -112,22 +105,26 @@
             FF.hide(result);
             FF.hide(processing);
 
-            await renderThumbnails();
             updateGridSelection();
+            await renderThumbnails(pdfJsDoc);
         } catch (err) {
-            FF.toast('Failed to load PDF.', 'error');
+            if (currentFile === file) FF.toast('Failed to load PDF.', 'error');
         }
     }
 
-    async function renderThumbnails() {
-        if (!pageGrid || !pdfJsDoc) return;
+    async function renderThumbnails(doc) {
+        if (!pageGrid || !doc) return;
         pageGrid.innerHTML = '';
 
         for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-            const page = await pdfJsDoc.getPage(pageNum);
-            const viewport = page.getViewport({ scale: 0.35 });
+            if (doc !== pdfJsDoc) return;
+            const page = await doc.getPage(pageNum);
+            const size = page.getViewport({ scale: 1 });
+            const viewport = page.getViewport({ scale: 300 / Math.max(size.width, size.height) });
 
-            const item = document.createElement('div');
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.setAttribute('aria-label', 'Page ' + pageNum);
             item.className = 'pdf-thumb-card';
             item.setAttribute('data-page', pageNum);
 
@@ -139,6 +136,7 @@
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             await page.render({ canvasContext: ctx, viewport }).promise;
+            page.cleanup();
 
             item.innerHTML = `
                 <div class="pdf-thumb-badge">${pageNum}</div>
@@ -155,6 +153,9 @@
                 updateGridSelection();
             });
 
+            if (doc !== pdfJsDoc) return;
+            item.classList.toggle('selected', selectedPages.has(pageNum));
+            item.setAttribute('aria-pressed', selectedPages.has(pageNum));
             pageGrid.appendChild(item);
         }
     }
@@ -168,6 +169,7 @@
         cards.forEach(card => {
             const pageNum = parseInt(card.getAttribute('data-page'), 10);
             card.classList.toggle('selected', selectedPages.has(pageNum));
+            card.setAttribute('aria-pressed', selectedPages.has(pageNum));
         });
 
         if (updateInput && rangeInput) {
@@ -211,7 +213,7 @@
         if (progressText) progressText.textContent = 'Processing PDF pages...';
 
         try {
-            const srcDoc = await PDFLib.PDFDocument.load(originalBuffer, { ignoreEncryption: true });
+            const srcDoc = await PDFLib.PDFDocument.load(originalBuffer);
             const outDoc = await PDFLib.PDFDocument.create();
 
             let targetIndices = [];
@@ -248,16 +250,11 @@
     }
 
     async function splitAllPagesToZip() {
-        if (!window.JSZip) {
-            FF.toast('ZIP library is required to split all pages.', 'warning');
-            return;
-        }
-
         FF.hide(controls);
         FF.show(processing);
 
         try {
-            const srcDoc = await PDFLib.PDFDocument.load(originalBuffer, { ignoreEncryption: true });
+            const srcDoc = await PDFLib.PDFDocument.load(originalBuffer);
             const zipFiles = [];
 
             for (let i = 0; i < totalPages; i++) {
@@ -286,6 +283,7 @@
     function resetTool() {
         currentFile = null;
         originalBuffer = null;
+        pdfJsDoc?.destroy();
         pdfJsDoc = null;
         totalPages = 0;
         selectedPages.clear();

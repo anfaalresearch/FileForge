@@ -44,15 +44,10 @@
     const resetBtn = $('#pdfCompressReset');
 
     let currentFile = null;
-    let originalBuffer = null;
+    let source = null;
     let pdfDoc = null;
     let compressedPdfBlob = null;
     let isCancelled = false;
-
-    // Register with tool dispatcher for home-page file transfer
-    if (window.FF && FF.registerToolHandler) {
-        FF.registerToolHandler('pdfcompress', handleFile);
-    }
 
     FF.setupDropZone(upload, fileInput, handleFile);
 
@@ -65,7 +60,7 @@
             }
             if (modeHelp) {
                 modeHelp.textContent = isScanned
-                    ? 'Rasterizes and downsamples pages at selected DPI. Best for scanned paper and photo documents.'
+                    ? 'Turns the selected pages into images. Text on those pages will no longer be searchable.'
                     : 'Preserves text clarity, vector graphics, and fonts while compressing cross-references and stream objects.';
             }
         });
@@ -80,9 +75,8 @@
     if (cancelBtn) {
         cancelBtn.addEventListener('click', () => {
             isCancelled = true;
-            FF.hide(processing);
-            FF.show(controls);
-            FF.toast('Compression cancelled.', 'info');
+            cancelBtn.disabled = true;
+            progressText.textContent = 'Cancelling…';
         });
     }
 
@@ -105,23 +99,16 @@
             return;
         }
 
-        FF.initPdfJs();
-        if (!window.pdfjsLib || !window.PDFLib) {
-            FF.toast('PDF engines are loading. Please wait a moment...', 'warning');
-            return;
-        }
-
         try {
             currentFile = file;
-            originalBuffer = await FF.readFileAsArrayBuffer(file);
-            pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(originalBuffer.slice(0)) }).promise;
+            source = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
+            const count = source.getPageCount();
+            rangeInput.value = '';
 
             fileName.textContent = file.name;
             fileSize.textContent = FF.formatFileSize(file.size);
-            if (pageCountEl) pageCountEl.textContent = `${pdfDoc.numPages} Page${pdfDoc.numPages > 1 ? 's' : ''}`;
+            if (pageCountEl) pageCountEl.textContent = `${count} Page${count > 1 ? 's' : ''}`;
 
-            // Auto-detect mode based on page count:
-            // For large multi-page documents (>20 pages, e.g. lecture notes), default to Smart Vector mode!
             if (modeSelect) {
                 modeSelect.value = 'vector';
                 modeSelect.dispatchEvent(new Event('change'));
@@ -139,12 +126,15 @@
     }
 
     async function runCompression() {
-        if (!currentFile || !originalBuffer) {
+        if (!currentFile || !source) {
             FF.toast('No PDF document loaded.', 'error');
             return;
         }
 
         isCancelled = false;
+        progressFill.style.width = '0%';
+        cancelBtn.disabled = false;
+        removeBtn.disabled = true;
         FF.hide(controls);
         FF.show(processing);
 
@@ -155,7 +145,7 @@
                 if (progressText) progressText.textContent = 'Optimizing PDF streams and object tables...';
                 if (progressFill) progressFill.style.width = '50%';
 
-                const vectorBlob = await compressVectorStreams(originalBuffer);
+                const vectorBlob = await compressVectorStreams();
                 if (progressFill) progressFill.style.width = '100%';
 
                 evaluateResult(vectorBlob, 'vector');
@@ -166,25 +156,20 @@
         } catch (err) {
             FF.hide(processing);
             FF.show(controls);
-            FF.toast(err.message || 'Compression failed.', 'error');
+            if (!isCancelled) FF.toast(err.message || 'Compression failed.', 'error');
+        } finally {
+            removeBtn.disabled = false;
+            if (isCancelled) {
+                FF.hide(processing);
+                FF.show(controls);
+                FF.toast('Compression cancelled.', 'info');
+            }
         }
     }
 
     // Engine 1: Lossless Stream and Object Optimization
-    async function compressVectorStreams(buf) {
-        const doc = await PDFLib.PDFDocument.load(buf, { ignoreEncryption: true });
-
-        // Strip heavy metadata
-        try {
-            doc.setTitle('');
-            doc.setAuthor('');
-            doc.setSubject('');
-            doc.setKeywords([]);
-            doc.setProducer('FileForge');
-            doc.setCreator('FileForge');
-        } catch (e) {}
-
-        const compressedBytes = await doc.save({
+    async function compressVectorStreams() {
+        const compressedBytes = await source.save({
             useObjectStreams: true,
             addDefaultPage: false,
             objectsPerTick: 50
@@ -195,31 +180,29 @@
 
     // Engine 2: Scanned Document Raster Downsampling
     async function compressScannedPages() {
-        const totalPages = pdfDoc.numPages;
-        const rangeText = (rangeInput ? rangeInput.value.trim() : '');
-        const pagesToProcess = parsePageRange(rangeText, totalPages);
-
-        if (pagesToProcess.length === 0) {
-            throw new Error('No valid pages found in specified range.');
-        }
-
-        let scale = 1.0; // 100 DPI balanced
-        const profile = profileSelect ? profileSelect.value : 'balanced';
-        if (profile === 'low') scale = 0.75; // 72 DPI
-        else if (profile === 'high') scale = 1.4; // 150 DPI
+        const totalPages = source.getPageCount();
+        const pages = parsePageRange(rangeInput.value.trim(), totalPages);
+        const scale = { low: 72, balanced: 100, high: 150 }[profileSelect.value] / 72;
+        progressText.textContent = 'Preparing pages…';
+        if (!pdfDoc) pdfDoc = await FF.openPdf(await currentFile.arrayBuffer());
 
         const quality = (parseInt(qualitySlider ? qualitySlider.value : '65', 10) || 65) / 100;
 
         const newPdfDoc = await PDFLib.PDFDocument.create();
 
-        for (let i = 0; i < pagesToProcess.length; i++) {
+        // Keep all unselected pages, including their original text and graphics.
+        // Copy them together so shared resources are embedded only once.
+        const untouched = source.getPageIndices().filter(index => !pages.has(index + 1));
+        const copies = await newPdfDoc.copyPages(source, untouched);
+        let nextCopy = 0;
+        for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
             if (isCancelled) return;
-
-            const pageNum = pagesToProcess[i];
-            const pct = Math.round(((i + 1) / pagesToProcess.length) * 100);
-
-            if (progressText) progressText.textContent = `Optimizing page ${pageNum} (${i + 1} of ${pagesToProcess.length})...`;
-            if (progressFill) progressFill.style.width = `${pct}%`;
+            if (!pages.has(pageNum)) {
+                newPdfDoc.addPage(copies[nextCopy++]);
+                continue;
+            }
+            progressText.textContent = `Optimizing page ${pageNum} of ${totalPages}…`;
+            progressFill.style.width = Math.round(pageNum / totalPages * 100) + '%';
 
             const page = await pdfDoc.getPage(pageNum);
             const viewport = page.getViewport({ scale });
@@ -236,7 +219,9 @@
 
             await page.render({ canvasContext: ctx, viewport }).promise;
 
-            const jpgBlob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', quality));
+            const jpgBlob = await FF.encode(canvas, 'image/jpeg', quality);
+            canvas.width = 0;
+            page.cleanup();
             const jpgBuffer = await FF.readFileAsArrayBuffer(jpgBlob);
             const jpgImage = await newPdfDoc.embedJpg(jpgBuffer);
 
@@ -255,12 +240,10 @@
         const bytes = await newPdfDoc.save({ useObjectStreams: true });
         const scannedBlob = new Blob([bytes], { type: 'application/pdf' });
 
-        // Crucial Check: Did rasterizing enlarge the file (e.g. 3.25MB -> 15.8MB)?
-        if (scannedBlob.size >= currentFile.size && pagesToProcess.length === totalPages) {
-            // Document has vector text and got bloated by rasterizing!
-            // Automatically fall back to Smart Vector compression
-            if (progressText) progressText.textContent = 'Document has vector text. Applying lossless stream compression...';
-            const vectorFallback = await compressVectorStreams(originalBuffer);
+        if (isCancelled) return;
+        if (scannedBlob.size >= currentFile.size) {
+            if (progressText) progressText.textContent = 'Trying lossless compression…';
+            const vectorFallback = await compressVectorStreams();
 
             if (vectorFallback.size < scannedBlob.size) {
                 evaluateResult(vectorFallback, 'fallback');
@@ -272,6 +255,7 @@
     }
 
     function evaluateResult(blob, engineUsed) {
+        if (isCancelled) return;
         compressedPdfBlob = blob;
 
         FF.hide(processing);
@@ -288,7 +272,7 @@
             if (resultTitle) resultTitle.textContent = 'PDF Compressed Successfully!';
             if (resultMsg) {
                 resultMsg.textContent = engineUsed === 'fallback'
-                    ? 'Note: This document contains vector text. Rasterizing it would increase the size, so FileForge automatically applied Smart Vector compression.'
+                    ? 'Preserving text and graphics produced a smaller PDF than downsampling.'
                     : 'Your document size was reduced while maintaining layout and readability.';
             }
             if (reductionBadge) {
@@ -297,54 +281,39 @@
             }
             FF.toast(`Reduced by ${pct}% (${FF.formatFileSize(savedBytes)} saved)`, 'success');
         } else {
-            // File is already mathematically at minimum size or cannot be reduced further without removing pages
-            if (resultTitle) resultTitle.textContent = 'Document Already at Optimal Size';
+            if (resultTitle) resultTitle.textContent = 'No size reduction';
             if (resultMsg) {
-                resultMsg.textContent = 'This PDF is already compressed to its mathematical optimum. Re-encoding text pages into raster images would balloon the file size, so FileForge preserved your compact original file.';
+                resultMsg.textContent = 'These settings did not make the PDF smaller. You can download the original file.';
             }
             if (reductionBadge) {
-                reductionBadge.textContent = 'Already Optimal Size';
+                reductionBadge.textContent = 'Original preserved';
                 reductionBadge.className = 'badge badge-neutral';
             }
             // Use the original file blob so user never gets a bloated file
             compressedPdfBlob = currentFile;
             if (compSizeEl) compSizeEl.textContent = FF.formatFileSize(currentFile.size);
-            FF.toast('Document is already at its minimum compact size.', 'info');
+            FF.toast('Kept the smaller original PDF.', 'info');
         }
     }
 
     function parsePageRange(text, maxPages) {
-        if (!text) {
-            const all = [];
-            for (let i = 1; i <= maxPages; i++) all.push(i);
-            return all;
-        }
-
         const pages = new Set();
-        const parts = text.split(',');
-        parts.forEach(part => {
-            const p = part.trim();
-            if (p.includes('-')) {
-                const [start, end] = p.split('-').map(n => parseInt(n.trim(), 10));
-                if (start && end && start <= end) {
-                    for (let i = Math.max(1, start); i <= Math.min(maxPages, end); i++) {
-                        pages.add(i);
-                    }
-                }
-            } else {
-                const n = parseInt(p, 10);
-                if (n && n >= 1 && n <= maxPages) {
-                    pages.add(n);
-                }
+        for (const part of (text || '1-' + maxPages).split(',')) {
+            const match = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+            const start = Number(match?.[1]);
+            const end = Number(match?.[2] ?? start);
+            if (!match || start < 1 || start > end || end > maxPages) {
+                throw new Error('Enter page numbers or ranges between 1 and ' + maxPages + '.');
             }
-        });
-
-        return Array.from(pages).sort((a, b) => a - b);
+            for (let i = start; i <= end; i++) pages.add(i);
+        }
+        return pages;
     }
 
     function resetTool() {
         currentFile = null;
-        originalBuffer = null;
+        source = null;
+        pdfDoc?.destroy();
         pdfDoc = null;
         compressedPdfBlob = null;
         isCancelled = false;

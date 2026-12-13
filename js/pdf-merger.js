@@ -27,7 +27,6 @@
     let mergedPdfBlob = null;
 
     FF.setupDropZone(upload, fileInput, handleFiles);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('pdfmerge', handleFiles);
 
     if (addMoreBtn) {
         addMoreBtn.addEventListener('click', () => {
@@ -65,26 +64,23 @@
             return;
         }
 
-        if (!window.PDFLib) {
-            FF.toast('PDF library is loading. Please try again in a moment.', 'warning');
-            return;
-        }
-
         FF.hide(upload);
         FF.show(controls);
         FF.hide(result);
+        addMoreBtn.disabled = mergeBtn.disabled = clearBtn.disabled = true;
 
         for (const file of valid) {
             try {
                 const buffer = await FF.readFileAsArrayBuffer(file);
-                const doc = await PDFLib.PDFDocument.load(buffer, { ignoreEncryption: true });
+                const doc = await PDFLib.PDFDocument.load(buffer);
                 const pageCount = doc.getPageCount();
-                pdfFiles.push({ file, buffer, pageCount });
+                pdfFiles.push({ file, doc, pageCount });
             } catch (err) {
                 FF.toast(`Failed to read "${file.name}": encrypted or corrupted.`, 'warning');
             }
         }
 
+        addMoreBtn.disabled = clearBtn.disabled = false;
         renderFileList();
     }
 
@@ -164,7 +160,7 @@
                 if (progressText) {
                     progressText.textContent = `Merging file ${i + 1} of ${pdfFiles.length}: ${item.file.name}...`;
                 }
-                const srcDoc = await PDFLib.PDFDocument.load(item.buffer, { ignoreEncryption: true });
+                const srcDoc = item.doc;
                 const pageIndices = srcDoc.getPageIndices();
                 const copiedPages = await mergedDoc.copyPages(srcDoc, pageIndices);
                 copiedPages.forEach(page => mergedDoc.addPage(page));

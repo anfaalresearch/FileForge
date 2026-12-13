@@ -1,14 +1,12 @@
 /* ==========================================================================
    FileForge — Image Converter
-   Supports converting any format to any format:
-   PNG, JPG/JPEG, WEBP, BMP, ICO, GIF, SVG. Supports Single & Batch conversion.
+   Convert one or more browser-readable images to PNG, JPEG, WebP, BMP, ICO or SVG.
    ========================================================================== */
 
 (function () {
     'use strict';
 
     const $ = (sel) => document.querySelector(sel);
-    const $$ = (sel) => document.querySelectorAll(sel);
 
     // DOM Elements
     const upload = $('#converterUpload');
@@ -47,7 +45,6 @@
 
     // Dropzone setup with multiple file support
     FF.setupDropZone(upload, fileInput, handleFiles);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('converter', handleFiles);
 
     // Format changes
     if (formatSelect) {
@@ -146,8 +143,7 @@
         // Auto select alternative format
         const firstExt = FF.getFileExtension(uploadedFiles[0].name).toLowerCase();
         if (firstExt === 'png') formatSelect.value = 'image/jpeg';
-        else if (firstExt === 'jpg' || firstExt === 'jpeg') formatSelect.value = 'image/webp';
-        else if (firstExt === 'webp') formatSelect.value = 'image/png';
+        else if (FF.canEncodeWebP && ['jpg', 'jpeg'].includes(firstExt)) formatSelect.value = 'image/webp';
         else formatSelect.value = 'image/png';
 
         formatSelect.dispatchEvent(new Event('change'));
@@ -161,14 +157,17 @@
                 <button type="button" class="btn btn-sm btn-ghost" id="batchClearBtn">Clear all</button>
             </div>
             <div class="batch-items">
-                ${uploadedFiles.map((f, i) => `
+                ${uploadedFiles.map(f => `
                     <div class="batch-item">
-                        <span class="batch-item-name">${f.name}</span>
+                        <span class="batch-item-name"></span>
                         <span class="batch-item-size">${FF.formatFileSize(f.size)}</span>
                     </div>
                 `).join('')}
             </div>
         `;
+        batchList.querySelectorAll('.batch-item-name').forEach((node, i) => {
+            node.textContent = uploadedFiles[i].name;
+        });
         const clearBtn = document.getElementById('batchClearBtn');
         if (clearBtn) clearBtn.addEventListener('click', resetTool);
     }
@@ -185,6 +184,7 @@
         const targetExt = FF.mimeToExt(outputMime);
 
         FF.hide(controls);
+        FF.hide(batchList);
         FF.show(processing);
 
         convertedResults = [];
@@ -204,7 +204,11 @@
             FF.hide(processing);
             FF.show(result);
 
-            if (convertedResults.length === 1) {
+            const batch = convertedResults.length > 1;
+            resultPreview.parentElement.hidden = batch;
+            outInfo.parentElement.hidden = batch;
+            batchSummary.hidden = !batch;
+            if (!batch) {
                 // Single result preview
                 const res = convertedResults[0];
                 if (resultPreview) resultPreview.src = URL.createObjectURL(res.blob);
@@ -243,6 +247,7 @@
         } catch (err) {
             FF.hide(processing);
             FF.show(controls);
+            if (uploadedFiles.length > 1) FF.show(batchList);
             FF.toast(err.message || 'Conversion failed.', 'error');
         }
     }
@@ -252,9 +257,10 @@
         if (mime === 'image/svg+xml') {
             if (file.type === 'image/svg+xml') return file;
             // Embed image into an SVG wrapper
-            const dataUrl = await new Promise((resolve) => {
+            const dataUrl = await new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
                 reader.readAsDataURL(file);
             });
             const img = await FF.loadImage(file);
@@ -283,19 +289,8 @@
             return await FF.createIcoBlob(canvas);
         }
 
-        // Standard canvas toBlob
-        return await new Promise((resolve, reject) => {
-            canvas.toBlob((b) => {
-                if (b) resolve(b);
-                else {
-                    // Fallback to PNG if format unsupported by browser encoder
-                    canvas.toBlob((fallback) => {
-                        if (fallback) resolve(fallback);
-                        else reject(new Error('Conversion not supported for this format'));
-                    }, 'image/png');
-                }
-            }, mime, quality);
-        });
+        if (mime === 'image/bmp') return FF.createBmpBlob(canvas);
+        return FF.encode(canvas, mime, quality);
     }
 
     function resetTool() {
@@ -304,7 +299,8 @@
         fileInput.value = '';
 
         FF.hide(fileCard);
-        if (batchList) FF.hide(batchList);
+        batchList.replaceChildren();
+        FF.hide(batchList);
         FF.hide(controls);
         FF.hide(processing);
         FF.hide(result);

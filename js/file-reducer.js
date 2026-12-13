@@ -37,7 +37,6 @@
     let resultBlob = null;
 
     FF.setupDropZone(upload, fileInput, handleFile);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('reducer', handleFile);
 
     // Preset pills (e.g. 50KB, 100KB, 200KB, 500KB, 1MB)
     document.querySelectorAll('#reducerControls .target-preset-btn').forEach(btn => {
@@ -57,8 +56,8 @@
     if (downloadBtn) {
         downloadBtn.addEventListener('click', () => {
             if (!resultBlob || !currentFile) return;
-            const ext = FF.getFileExtension(currentFile.name) || 'jpg';
-            const newName = FF.changeExt(currentFile.name, `reduced.${ext === 'png' ? 'jpg' : ext}`);
+            const ext = resultBlob === currentFile ? FF.getFileExtension(currentFile.name) : FF.mimeToExt(resultBlob.type);
+            const newName = FF.changeExt(currentFile.name, 'reduced.' + ext);
             FF.downloadBlob(resultBlob, newName);
             FF.toast('Reduced file downloaded!', 'success');
         });
@@ -82,7 +81,8 @@
 
             // Default target size to roughly 40% of original or 200KB
             const defaultTargetKb = Math.max(Math.round((file.size * 0.4) / 1024), 50);
-            if (targetInput) targetInput.value = defaultTargetKb;
+            targetInput.value = defaultTargetKb;
+            targetUnit.value = 'kb';
 
             FF.hide(upload);
             FF.show(fileCard);
@@ -119,63 +119,42 @@
         if (progressText) progressText.textContent = 'Optimizing image quality and dimensions...';
 
         try {
-            // Binary search algorithm to hit target file size
-            const format = (currentFile.type === 'image/webp') ? 'image/webp' : 'image/jpeg';
-            let bestBlob = null;
-            let currentScale = 1.0;
-            let iterations = 0;
+            const format = FF.canEncodeWebP && currentFile.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+            const canvas = document.createElement('canvas');
+            let bestBlob = currentFile.size <= targetBytes ? currentFile : null;
+            let scale = 1;
 
-            while (iterations < 12) {
-                iterations++;
-                let minQ = 0.05;
-                let maxQ = 0.95;
-                let qBlob = null;
-
-                const curW = Math.max(Math.round(loadedImage.naturalWidth * currentScale), 32);
-                const curH = Math.max(Math.round(loadedImage.naturalHeight * currentScale), 32);
-
-                const canvas = document.createElement('canvas');
-                canvas.width = curW;
-                canvas.height = curH;
+            // Test the quality floor before searching. Skip six unnecessary encodes
+            // when even the smallest result at this resolution exceeds the limit.
+            for (let attempt = 0; !bestBlob && attempt < 12; attempt++) {
+                canvas.width = Math.max(1, Math.round(loadedImage.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(loadedImage.naturalHeight * scale));
                 const ctx = canvas.getContext('2d');
-                ctx.imageSmoothingEnabled = true;
                 ctx.imageSmoothingQuality = 'high';
-
                 if (format === 'image/jpeg') {
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.fillRect(0, 0, curW, curH);
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
                 }
-                ctx.drawImage(loadedImage, 0, 0, curW, curH);
-
-                // Binary search for quality
+                ctx.drawImage(loadedImage, 0, 0, canvas.width, canvas.height);
+                let low = 0.06;
+                let high = 0.96;
+                const floor = await FF.encode(canvas, format, low);
+                if (floor.size > targetBytes) {
+                    if (canvas.width === 1 && canvas.height === 1) break;
+                    scale *= Math.min(.8, Math.sqrt(targetBytes / floor.size));
+                    continue;
+                }
+                bestBlob = floor;
                 for (let step = 0; step < 6; step++) {
-                    const midQ = (minQ + maxQ) / 2;
-                    const testBlob = await new Promise(r => canvas.toBlob(r, format, midQ));
-                    if (!testBlob) break;
-
-                    if (testBlob.size <= targetBytes) {
-                        qBlob = testBlob;
-                        minQ = midQ; // try to get better quality while staying under target
-                    } else {
-                        maxQ = midQ;
-                    }
-                }
-
-                if (qBlob && qBlob.size <= targetBytes) {
-                    bestBlob = qBlob;
-                    break;
-                } else {
-                    // Even at low quality, image exceeds target size; downscale resolution by 20%
-                    currentScale *= 0.8;
-                    const lowestQBlob = await new Promise(r => canvas.toBlob(r, format, 0.08));
-                    bestBlob = lowestQBlob;
-                    if (curW < 120 || curH < 120) break; // Don't shrink to microscopic
+                    const mid = (low + high) / 2;
+                    const candidate = await FF.encode(canvas, format, mid);
+                    if (candidate.size <= targetBytes) {
+                        bestBlob = candidate;
+                        low = mid;
+                    } else high = mid;
                 }
             }
-
-            if (!bestBlob) {
-                throw new Error('Could not compress image to target size.');
-            }
+            if (!bestBlob) throw new Error('This target is too small. Try a larger file size.');
 
             resultBlob = bestBlob;
 

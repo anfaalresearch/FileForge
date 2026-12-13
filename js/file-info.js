@@ -31,7 +31,6 @@
     let currentFile = null;
 
     FF.setupDropZone(upload, fileInput, handleFile);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('fileinfo', handleFile);
 
     if (removeBtn) removeBtn.addEventListener('click', resetTool);
 
@@ -39,6 +38,7 @@
         copyBtn.addEventListener('click', () => {
             if (!currentFile) return;
             const text = buildInfoText();
+            if (!navigator.clipboard) return FF.toast('Clipboard access is unavailable.', 'warning');
             navigator.clipboard.writeText(text)
                 .then(() => FF.toast('Metadata copied to clipboard!', 'success'))
                 .catch(() => FF.toast('Could not copy to clipboard.', 'warning'));
@@ -52,15 +52,18 @@
                 return;
             }
             try {
-                const img = await FF.loadImage(currentFile);
+                const file = currentFile;
+                const img = await FF.loadImage(file);
+                if (file !== currentFile) return;
                 const canvas = document.createElement('canvas');
                 canvas.width = img.naturalWidth;
                 canvas.height = img.naturalHeight;
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(img, 0, 0);
 
-                const mime = currentFile.type === 'image/png' ? 'image/png' : 'image/jpeg';
+                const mime = currentFile.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
                 canvas.toBlob((cleanBlob) => {
+                    if (file !== currentFile) return;
                     if (!cleanBlob) {
                         FF.toast('Failed to sanitize image.', 'error');
                         return;

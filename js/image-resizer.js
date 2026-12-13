@@ -42,22 +42,26 @@
     let loadedImage = null;
     let resultBlob = null;
     let origW = 0, origH = 0;
-    let aspectLocked = false; // Default unlocked so user can freely input arbitrary dimensions like 215x100!
+    let aspectLocked = false;
+    let lockedRatio = 1;
 
     // Setup drop zone
     FF.setupDropZone(upload, fileInput, handleFile);
-    if (window.FF && FF.registerToolHandler) FF.registerToolHandler('resizer', handleFile);
 
     // Aspect ratio lock toggle
     if (lockBtn) {
         lockBtn.addEventListener('click', () => {
             aspectLocked = !aspectLocked;
+            if (aspectLocked && widthIn.valueAsNumber > 0 && heightIn.valueAsNumber > 0) {
+                lockedRatio = widthIn.valueAsNumber / heightIn.valueAsNumber;
+            }
             updateLockState();
         });
     }
 
     function updateLockState() {
         if (!lockBtn) return;
+        lockBtn.setAttribute('aria-pressed', aspectLocked);
         lockBtn.classList.toggle('active', aspectLocked);
         lockBtn.title = aspectLocked ? 'Aspect Ratio Locked (Click to Unlock)' : 'Aspect Ratio Unlocked (Click to Lock)';
         const iconLock = lockBtn.querySelector('.icon-lock');
@@ -73,7 +77,7 @@
         widthIn.addEventListener('input', () => {
             const w = parseInt(widthIn.value, 10) || 0;
             if (aspectLocked && origW && origH && w > 0) {
-                heightIn.value = Math.round(w * (origH / origW));
+                heightIn.value = Math.max(1, Math.round(w / lockedRatio));
             }
             updatePercentDisplay();
         });
@@ -84,7 +88,7 @@
         heightIn.addEventListener('input', () => {
             const h = parseInt(heightIn.value, 10) || 0;
             if (aspectLocked && origW && origH && h > 0) {
-                widthIn.value = Math.round(h * (origW / origH));
+                widthIn.value = Math.max(1, Math.round(h * lockedRatio));
             }
             updatePercentDisplay();
         });
@@ -96,8 +100,8 @@
             const pct = parseInt(percentSlider.value, 10);
             percentVal.textContent = pct + '%';
             if (origW && origH) {
-                widthIn.value = Math.round(origW * (pct / 100));
-                heightIn.value = Math.round(origH * (pct / 100));
+                widthIn.value = Math.max(1, Math.round(origW * pct / 100));
+                heightIn.value = Math.max(1, Math.round(aspectLocked ? widthIn.value / lockedRatio : origH * pct / 100));
             }
         });
     }
@@ -133,6 +137,7 @@
                 if (rx && ry) {
                     const currentW = parseInt(widthIn.value, 10) || origW;
                     heightIn.value = Math.round(currentW * (ry / rx));
+                    lockedRatio = rx / ry;
                     aspectLocked = true;
                     updateLockState();
                 }
@@ -148,7 +153,7 @@
     if (downloadBtn) {
         downloadBtn.addEventListener('click', () => {
             if (!resultBlob || !currentFile) return;
-            const ext = FF.getFileExtension(currentFile.name) || 'png';
+            const ext = FF.mimeToExt(resultBlob.type);
             const w = widthIn.value || 'resized';
             const h = heightIn.value || 'resized';
             const newName = FF.changeExt(currentFile.name, `${w}x${h}.${ext}`);
@@ -168,6 +173,7 @@
             loadedImage = await FF.loadImage(file);
             origW = loadedImage.naturalWidth;
             origH = loadedImage.naturalHeight;
+            lockedRatio = origW / origH;
 
             fileName.textContent = file.name;
             fileSize.textContent = FF.formatFileSize(file.size);
@@ -226,7 +232,10 @@
 
             if (fitMode === 'contain') {
                 // Keep aspect ratio, letterbox with transparent or white background
-                ctx.clearRect(0, 0, targetW, targetH);
+                if (currentFile.type === 'image/jpeg') {
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(0, 0, targetW, targetH);
+                }
                 const scale = Math.min(targetW / origW, targetH / origH);
                 const drawW = origW * scale;
                 const drawH = origH * scale;
@@ -249,13 +258,7 @@
             const mime = currentFile.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
             const quality = mime === 'image/jpeg' ? 0.92 : undefined;
 
-            const blob = await new Promise((resolve, reject) => {
-                canvas.toBlob((b) => {
-                    if (b) resolve(b);
-                    else reject(new Error('Resizing render failed.'));
-                }, mime, quality);
-            });
-
+            const blob = await FF.encode(canvas, mime, quality);
             resultBlob = blob;
 
             FF.hide(processing);
